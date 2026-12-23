@@ -63,6 +63,12 @@ svg.chart{width:100%;height:auto;display:block}
 .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin:12px 0}
 .check input{width:auto}
 .page-tools{display:flex;justify-content:flex-end;gap:8px;margin:10px 0 2px}
+.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.quick-entry{min-width:0;text-align:left;border-radius:16px;padding:12px 10px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.quick-entry .q-title{font-size:13px;font-weight:800;line-height:1.35}
+.quick-entry .q-val{font-size:17px;font-weight:800;line-height:1.35;margin-top:5px;overflow-wrap:anywhere}
+.quick-entry .q-meta{font-size:11px;color:var(--muted);line-height:1.45;margin-top:3px;overflow-wrap:anywhere}
+.quick-entry.attention{border-color:#f2c94c;background:#fffaf0}
 .section{padding:0;overflow:hidden}
 .section.hero{border:1px solid var(--line)}
 .sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
@@ -399,7 +405,7 @@ function render(){
 function go(v){ view=v; detailAccountId=null; detailBillId=null; render(); }
 function changelogHTML(){
   return '<details class="changelog"><summary>更動內容（點按收合／展開）</summary><ul>'
-    + '<li>2026-12-23：新增代墊款追蹤頁（未收回清單、對象／用途、天數、部分收回與一鍵銷帳）、餘額校正（差額自動記調整明細；記帳／編輯／刪除／還原自動連動餘額，匯入歷史明細不重算）、資料健檢頁（舊餘額、未歸戶、疑似重複、未分類、信用卡未填末4碼）、投資績效卡（XIRR 並揭露現金流依據、股利殖利率、再平衡買賣金額）、收支進階搜尋（全文、金額／日期區間、帳戶多選、常用篩選儲存）；每頁每個項目新增展開／收合按鈕（收合時仍顯示標題與重點金額），每頁附「全部展開／全部收合」，收合狀態會記住；設定頁匯出／匯入改為下拉式選單，匯出新增 XLSX（Excel，金額為數字）與 XML 格式（收支／帳戶／投資／帳單），匯入新增 CSV／XLSX／XML 收支明細（保留收入・支出・移轉、分類、帳戶與末4碼，自動略過完全重複列），JSON 完整備份維持不變；帳戶、帳單、收支明細、投資部位可長按（桌面右鍵）選擇編輯或刪除，短按維持原行為，刪除後移到回收桶，可立即還原，也可在總覽底部或設定頁的回收桶還原、永久刪除或清空，刪除帳戶後還原會重新連結其明細與帳單；設定頁新增 Google 雲端自動備份（選用）：貼上自己的 Google OAuth Client ID 並連接 Google 帳戶後，資料變更約 30 秒自動備份到自己 Google Drive 的應用程式專用資料夾，可立即備份與從雲端還原（還原前確認），JSON 匯出／匯入維持不變；更動內容移至頁面最下方，預設收合；版面重組：新增「帳戶」頁籤（總覽與帳單之間），帳戶及資產／負債、代管資產移到帳戶頁，總覽保留淨資產、本月收支、繳款提醒、代墊款未收回與回收桶；債務分析與信用卡分期統計移到帳單頁；資產配置目標移到投資頁績效與再平衡下方；底部頁籤列可左右滑動；資產／負債與代管資產（不計入）移回總覽（淨資產下方），帳戶清單仍在帳戶頁。</li>'
+    + '<li>2026-12-23：新增代墊款追蹤頁（未收回清單、對象／用途、天數、部分收回與一鍵銷帳）、餘額校正（差額自動記調整明細；記帳／編輯／刪除／還原自動連動餘額，匯入歷史明細不重算）、資料健檢頁（舊餘額、未歸戶、疑似重複、未分類、信用卡未填末4碼）、投資績效卡（XIRR 並揭露現金流依據、股利殖利率、再平衡買賣金額）、收支進階搜尋（全文、金額／日期區間、帳戶多選、常用篩選儲存）；每頁每個項目新增展開／收合按鈕（收合時仍顯示標題與重點金額），每頁附「全部展開／全部收合」，收合狀態會記住；設定頁匯出／匯入改為下拉式選單，匯出新增 XLSX（Excel，金額為數字）與 XML 格式（收支／帳戶／投資／帳單），匯入新增 CSV／XLSX／XML 收支明細（保留收入・支出・移轉、分類、帳戶與末4碼，自動略過完全重複列），JSON 完整備份維持不變；帳戶、帳單、收支明細、投資部位可長按（桌面右鍵）選擇編輯或刪除，短按維持原行為，刪除後移到回收桶，可立即還原，也可在總覽底部或設定頁的回收桶還原、永久刪除或清空，刪除帳戶後還原會重新連結其明細與帳單；設定頁新增 Google 雲端自動備份（選用）：貼上自己的 Google OAuth Client ID 並連接 Google 帳戶後，資料變更約 30 秒自動備份到自己 Google Drive 的應用程式專用資料夾，可立即備份與從雲端還原（還原前確認），JSON 匯出／匯入維持不變；更動內容移至頁面最下方，預設收合；版面重組：新增「帳戶」頁籤（總覽與帳單之間），帳戶及資產／負債、代管資產移到帳戶頁，總覽保留淨資產、本月收支、繳款提醒、代墊款未收回與回收桶；債務分析與信用卡分期統計移到帳單頁；資產配置目標移到投資頁績效與再平衡下方；底部頁籤列可左右滑動；資產／負債與代管資產（不計入）移回總覽（淨資產下方），帳戶清單仍在帳戶頁；代墊款追蹤、資料健檢與進階搜尋入口移到總覽最上方（淨資產之前，三欄顯示未收回金額／筆數、健檢待處理項數與搜尋範圍，點按跳到對應功能，原頁籤保留）。</li>'
     + '<li>2026-12-22：新增「代管資產（不計入）」——帳戶可勾選「不計入資產／淨資產」（例如家人暫放的定存）並填備註；這類帳戶在總覽另外分組列示，不計入總資產、淨資產、資產配置、月結快照與 CSV 資產總計（CSV 另列代管合計與是否計入欄位）。舊資料未勾選者維持計入。</li>'
     + '<li>2026-12-21：歷史補結月份淨資產改顯示「—（當時未結算）」——事後補結的月份只凍結收入／支出／結餘，資產／負債／淨資產不再誤用結算當下的數字；淨資產走勢圖只畫有真實快照的月份（結算日在該月內或月底後 10 天內）。</li>'
     + '<li>2026-12-21：統計折線圖可縮放與拖曳——月結頁收支圖與淨資產走勢圖支援雙指捏合／滾輪縮放、拖曳平移，附重設按鈕。</li>'
@@ -423,10 +429,31 @@ function accountRowHTML(a){
     + '<div class="meta">'+meta+'</div></div>'
     + '<div class="amt'+(isLiab?" exp":"")+'">'+(isLiab?"-":"")+bal+'</div></div>';
 }
+function openAdvancedSearch(){
+  collapseState["tx-filters"]=false; saveCollapse(); go("tx");
+}
+function overviewQuickHTML(){
+  var adv=outstandingAdvances();
+  var advTotal=adv.reduce(function(x,a){return x+a.remaining;},0);
+  var issues=healthIssues();
+  var saved=loadSavedFilters();
+  return '<div class="quick-grid" aria-label="常用功能">'
+    + '<button type="button" class="quick-entry'+(adv.length?' attention':'')+'" onclick="go(\'advances\')">'
+    + '<div class="q-title">代墊款追蹤</div><div class="q-val">'+fmtMoney(advTotal)+'</div>'
+    + '<div class="q-meta">'+(adv.length?adv.length+' 筆未收回':'目前無未收回')+'</div></button>'
+    + '<button type="button" class="quick-entry'+(issues.length?' attention':'')+'" onclick="go(\'health\')">'
+    + '<div class="q-title">資料健檢</div><div class="q-val">'+issues.length+' 項</div>'
+    + '<div class="q-meta">'+(issues.length?'待處理，點按查看':'目前全部正常')+'</div></button>'
+    + '<button type="button" class="quick-entry" onclick="openAdvancedSearch()">'
+    + '<div class="q-title">進階搜尋</div><div class="q-val">'+state.transactions.length+' 筆</div>'
+    + '<div class="q-meta">全部明細・全文／區間／帳戶'+(saved.length?'・常用篩選 '+saved.length+' 組':'')+'</div></button>'
+    + '</div>';
+}
 function overviewHTML(){
   var t = totals(), m = monthTx(thisMonth());
   var inc = sumKind(m,"income"), exp = sumKind(m,"expense"), tr = sumKind(m,"transfer");
-  var html = sectionHTML("overview-net","淨資產（資產 − 負債）",fmtMoney(t.net),
+  var html = overviewQuickHTML();
+  html += sectionHTML("overview-net","淨資產（資產 − 負債）",fmtMoney(t.net),
     '<div class="big">'+fmtMoney(t.net)+'</div>'
     + '<div class="sub">帳戶明細在「帳戶」頁籤</div>',"hero");
   html += sectionHTML("accounts-assets","資產與負債","總資產 "+fmtMoney(t.assets)+"・總負債 "+fmtMoney(t.liabilities),
@@ -462,9 +489,6 @@ function overviewHTML(){
     html += trashSectionHTML("overview-trash");
     return html;
   }
-  var adv = outstandingAdvances();
-  if(adv.length) html += sectionHTML("overview-advances","代墊款未收回",adv.length+" 筆・共 "+fmtMoney(adv.reduce(function(x,a){return x+a.remaining;},0)),
-    adv.slice(0,5).map(advanceRowHTML).join("")+'<div class="btns"><button onclick="go(\'advances\')">查看代墊款追蹤</button></div>');
   html += trashSectionHTML("overview-trash");
   return html;
 }
