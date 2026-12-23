@@ -30,8 +30,9 @@ button.primary{background:var(--accent);color:#fff;border-color:var(--accent);fo
 button.pink{background:var(--pink);border-color:var(--pink);font-weight:700}
 button.small{padding:4px 10px;font-size:13px}button.danger{color:#b91c1c}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button{flex:1;border:none;border-radius:0;background:none;padding:12px 1px;font-size:13px;color:var(--muted)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:1 0 auto;min-width:64px;border:none;border-radius:0;background:none;padding:12px 6px;font-size:13px;color:var(--muted);white-space:nowrap}
 nav.tabs button.active{color:var(--accent);font-weight:800;border-top:3px solid var(--accent)}
 input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 label{font-size:13px;color:var(--muted);display:block;margin:10px 0 4px}
@@ -373,7 +374,7 @@ var view = "overview";
 var detailAccountId = null, detailBillId = null;
 var txFilter = {month:thisMonth(), kind:"all", category:"all", q:"", min:"", max:"", dateFrom:"", dateTo:"", accounts:[]};
 var detailMonth = "all", billDetailMonth = null;
-var TABS = [["overview","總覽"],["tx","收支"],["advances","代墊"],["invest","投資"],["bills","帳單"],["monthly","月結"],["health","健檢"],["settings","設定"]];
+var TABS = [["overview","總覽"],["accounts","帳戶"],["bills","帳單"],["tx","收支"],["monthly","月結"],["invest","投資"],["advances","代墊"],["health","健檢"],["settings","設定"]];
 function render(){
   document.getElementById("tabs").innerHTML = TABS.map(function(t){
     return '<button class="'+(view===t[0]?"active":"")+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';
@@ -382,6 +383,7 @@ function render(){
   if(detailAccountId) html += accountDetailHTML();
   else if(detailBillId) html += billDetailHTML();
   else if(view==="overview") html += overviewHTML();
+  else if(view==="accounts") html += accountsHTML();
   else if(view==="tx") html += txHTML();
   else if(view==="advances") html += advancesHTML();
   else if(view==="health") html += healthHTML();
@@ -397,7 +399,7 @@ function render(){
 function go(v){ view=v; detailAccountId=null; detailBillId=null; render(); }
 function changelogHTML(){
   return '<details class="changelog"><summary>更動內容（點按收合／展開）</summary><ul>'
-    + '<li>2026-12-23：新增代墊款追蹤頁（未收回清單、對象／用途、天數、部分收回與一鍵銷帳）、餘額校正（差額自動記調整明細；記帳／編輯／刪除／還原自動連動餘額，匯入歷史明細不重算）、資料健檢頁（舊餘額、未歸戶、疑似重複、未分類、信用卡未填末4碼）、投資績效卡（XIRR 並揭露現金流依據、股利殖利率、再平衡買賣金額）、收支進階搜尋（全文、金額／日期區間、帳戶多選、常用篩選儲存）；每頁每個項目新增展開／收合按鈕（收合時仍顯示標題與重點金額），每頁附「全部展開／全部收合」，收合狀態會記住；設定頁匯出／匯入改為下拉式選單，匯出新增 XLSX（Excel，金額為數字）與 XML 格式（收支／帳戶／投資／帳單），匯入新增 CSV／XLSX／XML 收支明細（保留收入・支出・移轉、分類、帳戶與末4碼，自動略過完全重複列），JSON 完整備份維持不變；帳戶、帳單、收支明細、投資部位可長按（桌面右鍵）選擇編輯或刪除，短按維持原行為，刪除後移到回收桶，可立即還原，也可在總覽底部或設定頁的回收桶還原、永久刪除或清空，刪除帳戶後還原會重新連結其明細與帳單；設定頁新增 Google 雲端自動備份（選用）：貼上自己的 Google OAuth Client ID 並連接 Google 帳戶後，資料變更約 30 秒自動備份到自己 Google Drive 的應用程式專用資料夾，可立即備份與從雲端還原（還原前確認），JSON 匯出／匯入維持不變；更動內容移至頁面最下方，預設收合。</li>'
+    + '<li>2026-12-23：新增代墊款追蹤頁（未收回清單、對象／用途、天數、部分收回與一鍵銷帳）、餘額校正（差額自動記調整明細；記帳／編輯／刪除／還原自動連動餘額，匯入歷史明細不重算）、資料健檢頁（舊餘額、未歸戶、疑似重複、未分類、信用卡未填末4碼）、投資績效卡（XIRR 並揭露現金流依據、股利殖利率、再平衡買賣金額）、收支進階搜尋（全文、金額／日期區間、帳戶多選、常用篩選儲存）；每頁每個項目新增展開／收合按鈕（收合時仍顯示標題與重點金額），每頁附「全部展開／全部收合」，收合狀態會記住；設定頁匯出／匯入改為下拉式選單，匯出新增 XLSX（Excel，金額為數字）與 XML 格式（收支／帳戶／投資／帳單），匯入新增 CSV／XLSX／XML 收支明細（保留收入・支出・移轉、分類、帳戶與末4碼，自動略過完全重複列），JSON 完整備份維持不變；帳戶、帳單、收支明細、投資部位可長按（桌面右鍵）選擇編輯或刪除，短按維持原行為，刪除後移到回收桶，可立即還原，也可在總覽底部或設定頁的回收桶還原、永久刪除或清空，刪除帳戶後還原會重新連結其明細與帳單；設定頁新增 Google 雲端自動備份（選用）：貼上自己的 Google OAuth Client ID 並連接 Google 帳戶後，資料變更約 30 秒自動備份到自己 Google Drive 的應用程式專用資料夾，可立即備份與從雲端還原（還原前確認），JSON 匯出／匯入維持不變；更動內容移至頁面最下方，預設收合；版面重組：新增「帳戶」頁籤（總覽與帳單之間），帳戶及資產／負債、代管資產移到帳戶頁，總覽保留淨資產、本月收支、繳款提醒、代墊款未收回與回收桶；債務分析與信用卡分期統計移到帳單頁；資產配置目標移到投資頁績效與再平衡下方；底部頁籤列可左右滑動。</li>'
     + '<li>2026-12-22：新增「代管資產（不計入）」——帳戶可勾選「不計入資產／淨資產」（例如家人暫放的定存）並填備註；這類帳戶在總覽另外分組列示，不計入總資產、淨資產、資產配置、月結快照與 CSV 資產總計（CSV 另列代管合計與是否計入欄位）。舊資料未勾選者維持計入。</li>'
     + '<li>2026-12-21：歷史補結月份淨資產改顯示「—（當時未結算）」——事後補結的月份只凍結收入／支出／結餘，資產／負債／淨資產不再誤用結算當下的數字；淨資產走勢圖只畫有真實快照的月份（結算日在該月內或月底後 10 天內）。</li>'
     + '<li>2026-12-21：統計折線圖可縮放與拖曳——月結頁收支圖與淨資產走勢圖支援雙指捏合／滾輪縮放、拖曳平移，附重設按鈕。</li>'
@@ -426,8 +428,7 @@ function overviewHTML(){
   var inc = sumKind(m,"income"), exp = sumKind(m,"expense"), tr = sumKind(m,"transfer");
   var html = sectionHTML("overview-net","淨資產（資產 − 負債）",fmtMoney(t.net),
     '<div class="big">'+fmtMoney(t.net)+'</div>'
-    + '<div class="sub">總資產 '+fmtMoney(t.assets)+'　・　總負債 '+fmtMoney(t.liabilities)+'　・　投資市值 '+fmtMoney(t.invest)+'</div>'
-    + (custodiedAccounts().length ? '<div class="sub">代管資產（不計入）合計 '+fmtMoney(t.custodied)+'，未計入上方總資產／淨資產</div>' : ''),"hero");
+    + '<div class="sub">帳戶與資產明細在「帳戶」頁籤</div>',"hero");
   html += sectionHTML("overview-month","本月收支","收入 "+fmt(inc)+"・支出 "+fmt(exp)+"・結餘 "+fmt(inc-exp),
     '<div class="grid3">'
     + '<div class="stat"><div class="lab">本月收入</div><div class="val inc">'+fmt(inc)+'</div></div>'
@@ -440,11 +441,34 @@ function overviewHTML(){
   if(pending.length){
     html += sectionHTML("overview-bills","繳款提醒","待繳 "+pending.length+" 張・共 "+fmtMoney(pending.reduce(function(s,b){return s+num(b.amount);},0)), pending.slice(0,5).map(billRowHTML).join(""));
   }
-  html += '<div class="btns"><button class="primary" onclick="editAccount()">＋ 新增帳戶</button>'
+  html += '<div class="btns"><button class="primary" onclick="go(\'accounts\')">查看帳戶與資產</button>'
     + '<button class="pink" onclick="editTx()">＋ 記一筆</button></div>';
   if(!state.accounts.length){
-    html += sectionHTML("overview-empty","帳戶","尚未建立",'<div class="empty">還沒有帳戶。<br>第一步：點「＋ 新增帳戶」，把存款、現金、信用卡等建進來；<br>第二步：點「＋ 記一筆」開始記帳。</div>');
+    html += sectionHTML("overview-empty","帳戶","尚未建立",'<div class="empty">還沒有帳戶。<br>第一步：到「帳戶」頁籤點「＋ 新增帳戶」，把存款、現金、信用卡等建進來；<br>第二步：點「＋ 記一筆」開始記帳。</div>');
     html += trashSectionHTML("overview-trash");
+    return html;
+  }
+  var adv = outstandingAdvances();
+  if(adv.length) html += sectionHTML("overview-advances","代墊款未收回",adv.length+" 筆・共 "+fmtMoney(adv.reduce(function(x,a){return x+a.remaining;},0)),
+    adv.slice(0,5).map(advanceRowHTML).join("")+'<div class="btns"><button onclick="go(\'advances\')">查看代墊款追蹤</button></div>');
+  html += trashSectionHTML("overview-trash");
+  return html;
+}
+/* ===== 帳戶 ===== */
+function accountsHTML(){
+  var t = totals();
+  var html = '<h2>帳戶</h2><div class="btns"><button class="primary" onclick="editAccount()">＋ 新增帳戶</button>'
+    + '<button class="pink" onclick="editTx()">＋ 記一筆</button></div>';
+  html += sectionHTML("accounts-assets","資產與負債","總資產 "+fmtMoney(t.assets)+"・總負債 "+fmtMoney(t.liabilities),
+    '<div class="grid3">'
+    + '<div class="stat"><div class="lab">總資產</div><div class="val">'+fmtMoney(t.assets)+'</div></div>'
+    + '<div class="stat"><div class="lab">總負債</div><div class="val exp">'+fmtMoney(t.liabilities)+'</div></div>'
+    + '<div class="stat"><div class="lab">淨資產</div><div class="val">'+fmtMoney(t.net)+'</div></div>'
+    + '<div class="stat"><div class="lab">投資市值</div><div class="val">'+fmtMoney(t.invest)+'</div></div>'
+    + (custodiedAccounts().length ? '<div class="stat"><div class="lab">代管資產（不計入）</div><div class="val">'+fmtMoney(t.custodied)+'</div></div>' : '')
+    + '</div>',"hero");
+  if(!state.accounts.length){
+    html += sectionHTML("accounts-empty","帳戶","尚未建立",'<div class="empty">還沒有帳戶。點「＋ 新增帳戶」，把存款、現金、信用卡等建進來。</div>');
     return html;
   }
   var order = ["twd_saving","fx_saving","fixed_deposit","epayment","eticket","cash","investment","other_asset","credit","loan"];
@@ -461,13 +485,9 @@ function overviewHTML(){
       + custodied.map(accountRowHTML).join(""));
   }
   if(state.positions.length){
-    html += sectionHTML("overview-invest","投資部位","市值 "+fmtMoney(t.invest), investSummaryHTML()
+    html += sectionHTML("accounts-invest","投資部位","市值 "+fmtMoney(t.invest), investSummaryHTML()
       + '<div class="btns"><button onclick="go(\'invest\')">查看投資明細</button></div>');
   }
-  var adv = outstandingAdvances();
-  if(adv.length) html += sectionHTML("overview-advances","代墊款未收回",adv.length+" 筆・共 "+fmtMoney(adv.reduce(function(x,a){return x+a.remaining;},0)),
-    adv.slice(0,5).map(advanceRowHTML).join("")+'<div class="btns"><button onclick="go(\'advances\')">查看代墊款追蹤</button></div>');
-  html += trashSectionHTML("overview-trash");
   return html;
 }
 function investSummaryHTML(){
@@ -530,7 +550,7 @@ function accountDetailHTML(){
   var txs = state.transactions.filter(function(t){return t.accountId===a.id;});
   if(detailMonth!=="all") txs = txs.filter(function(t){return (t.date||"").slice(0,7)===detailMonth;});
   txs = txs.slice().sort(function(x,y){return x.date<y.date?1:-1;});
-  var html = '<div class="btns"><button onclick="go(\'overview\')">← 返回總覽</button>'
+  var html = '<div class="btns"><button onclick="go(\'accounts\')">← 返回帳戶</button>'
     + '<button onclick="editAccount(\''+a.id+'\')">編輯帳戶</button>'
     + '<button onclick="correctBalance(\''+a.id+'\')">校正餘額</button>'
     + '<button class="pink" onclick="editTx(null,\''+a.id+'\')">＋ 記一筆</button></div>';
@@ -607,7 +627,7 @@ function txHTML(){
   ["income","expense","transfer"].forEach(function(k){ state.categories[k].forEach(function(c){ if(cats.indexOf(c)<0) cats.push(c); }); });
   var saved=loadSavedFilters();
   var html = '<h2>收支明細</h2><div class="btns"><button class="primary" onclick="editTx()">＋ 記一筆</button></div>';
-  if(!state.accounts.length) html += sectionHTML("tx-empty","提示","尚未建立帳戶",'<div class="empty">請先到總覽新增帳戶，再開始記帳。</div>');
+  if(!state.accounts.length) html += sectionHTML("tx-empty","提示","尚未建立帳戶",'<div class="empty">請先到「帳戶」頁籤新增帳戶，再開始記帳。</div>');
   html += sectionHTML("tx-filters","進階搜尋／篩選",txs.length+" 筆符合",
     '<div class="filters">'
     + '<select onchange="txFilter.month=this.value;render()">'+monthOptionsHTML(f.month,true)+'</select>'
@@ -648,11 +668,12 @@ function investHTML(){
   html += '<div class="btns"><button class="primary" onclick="editPosition()">＋ 新增部位</button></div>';
   if(!state.positions.length){
     html += sectionHTML("invest-empty","投資部位","尚未建立",'<div class="empty">還沒有投資部位。點「＋ 新增部位」加入台股、美股或海外債。</div>');
-    return html;
+  } else {
+    html += sectionHTML("invest-summary","投資總覽","市值 "+fmtMoney(state.positions.reduce(function(s,p){return s+posMV(p);},0)),investSummaryHTML());
   }
-  html += sectionHTML("invest-summary","投資總覽","市值 "+fmtMoney(state.positions.reduce(function(s,p){return s+posMV(p);},0)),investSummaryHTML());
   html += sectionHTML("invest-performance","投資績效",performanceSummaryText(),performanceHTML());
   html += sectionHTML("invest-rebalance","資產配置與再平衡",rebalanceSummaryText(),rebalanceHTML());
+  html += sectionHTML("invest-alloc-targets","資產配置目標",rebalanceSummaryText(),allocTargetsHTML());
   var total = state.positions.reduce(function(s,p){return s+posMV(p);},0);
   Object.keys(POSITION_GROUPS).forEach(function(g){
     var list = state.positions.filter(function(p){return p.group===g;});
@@ -692,12 +713,76 @@ function billRowHTML(b){
     + (b.accountId?'・'+esc(accName(b.accountId)):'') + (b.note?'・'+esc(b.note):'') + '</div></div>'
     + '<div class="amt">'+fmt(b.amount)+'</div></div>';
 }
+function debtAnalysisHTML(){
+  var t=totals();
+  var credits=state.accounts.filter(function(a){return a.type==="credit"&&!isExcluded(a);});
+  var loans=state.accounts.filter(function(a){return a.type==="loan"&&!isExcluded(a);});
+  var creditDue=credits.reduce(function(s,a){return s+accTWD(a);},0);
+  var loanDue=loans.reduce(function(s,a){return s+accTWD(a);},0);
+  var limit=credits.reduce(function(s,a){return s+num(a.creditLimit);},0);
+  var pending=state.bills.filter(function(b){return !b.paid;});
+  var overdue=pending.filter(function(b){return daysUntil(b.dueDate)<0;});
+  var html='<div class="grid3">'
+    + '<div class="stat"><div class="lab">總負債</div><div class="val exp">'+fmtMoney(t.liabilities)+'</div></div>'
+    + '<div class="stat"><div class="lab">信用卡待繳</div><div class="val exp">'+fmtMoney(creditDue)+'</div></div>'
+    + '<div class="stat"><div class="lab">貸款／其他負債</div><div class="val exp">'+fmtMoney(loanDue)+'</div></div>'
+    + '<div class="stat"><div class="lab">待繳帳單</div><div class="val">'+pending.length+' 張・'+fmtMoney(pending.reduce(function(s,b){return s+num(b.amount);},0))+'</div></div>'
+    + '<div class="stat"><div class="lab">逾期帳單</div><div class="val'+(overdue.length?" exp":"")+'">'+overdue.length+' 張</div></div>'
+    + (limit>0?'<div class="stat"><div class="lab">信用卡額度使用率</div><div class="val">'+(creditDue/limit*100).toFixed(1)+'%</div></div>':'')
+    + '</div>';
+  if(credits.length){
+    html+=credits.slice().sort(function(x,y){return accTWD(y)-accTWD(x);}).map(function(a){
+      var bal=accTWD(a), lim=num(a.creditLimit);
+      var pct=lim>0?Math.min(100,bal/lim*100):0;
+      return '<div class="row"><div class="main"><div class="title">'+esc(a.name)+(a.last4?' <span class="sub">末4碼 '+esc(a.last4)+'</span>':'')+'</div>'
+        + '<div class="meta">待繳 '+fmtMoney(bal)+(lim>0?'・額度 '+fmtMoney(lim)+'・可用 '+fmtMoney(lim-bal)+'・使用率 '+(bal/lim*100).toFixed(1)+'%':'・未填信用額度')+'</div>'
+        + (lim>0?'<div class="bar"><div style="background:#e08a9b;width:'+pct+'%"></div></div>':'')
+        + '</div><div class="amt exp">-'+fmt(bal)+'</div></div>';
+    }).join("");
+  }
+  if(loans.length){
+    html+=loans.map(function(a){
+      return '<div class="row"><div class="main"><div class="title">'+esc(a.name)+'<span class="badge warn">負債</span></div>'
+        + '<div class="meta">'+ACCOUNT_TYPES[a.type]+(a.note?'・'+esc(a.note):'')+'</div></div>'
+        + '<div class="amt exp">-'+fmt(accTWD(a))+'</div></div>';
+    }).join("");
+  }
+  if(!credits.length&&!loans.length) html+='<div class="empty">沒有信用卡或貸款帳戶。先到「帳戶」頁籤新增。</div>';
+  return html;
+}
+function installmentTxs(){
+  return state.transactions.filter(function(t){
+    var txt=(t.description||"")+" "+(t.note||"");
+    return t.category==="消費轉分期" || /分期/.test(txt);
+  }).slice().sort(function(x,y){return x.date<y.date?1:-1;});
+}
+function installmentStatsHTML(){
+  var list=installmentTxs();
+  var total=list.reduce(function(s,t){return s+num(t.amount);},0);
+  var byAcc={};
+  list.forEach(function(t){ var k=accName(t.accountId); byAcc[k]=(byAcc[k]||0)+num(t.amount); });
+  var html='<div class="grid3">'
+    + '<div class="stat"><div class="lab">分期相關明細</div><div class="val">'+list.length+' 筆</div></div>'
+    + '<div class="stat"><div class="lab">分期金額合計</div><div class="val">'+fmtMoney(total)+'</div></div>'
+    + '<div class="stat"><div class="lab">涉及帳戶</div><div class="val">'+Object.keys(byAcc).length+' 個</div></div></div>';
+  var keys=Object.keys(byAcc).sort(function(a,b){return byAcc[b]-byAcc[a];});
+  if(keys.length) html+=keys.map(function(k){
+    return '<div class="row"><div class="main"><div class="title">'+esc(k)+'</div></div><div class="amt">'+fmt(byAcc[k])+'</div></div>';
+  }).join("");
+  if(list.length) html+=list.slice(0,10).map(txRowHTML).join("");
+  else html+='<div class="empty">尚無分期紀錄。刷卡分期可記為移轉「消費轉分期」，或在明細說明／備註寫「分期 2/12」，這裡會自動統計。</div>';
+  return html;
+}
 function billsHTML(){
   var pending = state.bills.filter(function(b){return !b.paid;}).sort(function(x,y){return x.dueDate<y.dueDate?-1:1;});
   var paid = state.bills.filter(function(b){return b.paid;}).sort(function(x,y){return x.dueDate<y.dueDate?1:-1;});
   var html = '<h2>帳單</h2><div class="btns"><button class="primary" onclick="editBill()">＋ 新增帳單</button></div>';
   html += sectionHTML("bills-pending","待繳","共 "+fmtMoney(pending.reduce(function(s,b){return s+num(b.amount);},0))+"・"+pending.length+" 張",
     pending.length?pending.map(billRowHTML).join(""):'<div class="empty">沒有待繳帳單。</div>');
+  var t=totals();
+  html += sectionHTML("bills-debt","債務分析","總負債 "+fmtMoney(t.liabilities),debtAnalysisHTML());
+  var inst=installmentTxs();
+  html += sectionHTML("bills-installments","信用卡分期統計",inst.length+" 筆・共 "+fmtMoney(inst.reduce(function(s,x){return s+num(x.amount);},0)),installmentStatsHTML());
   html += sectionHTML("bills-paid","已繳",paid.length+" 張・共 "+fmtMoney(paid.reduce(function(s,b){return s+num(b.amount);},0)),paid.length?paid.map(billRowHTML).join(""):'<div class="empty">沒有已繳帳單。</div>');
   return html;
 }
@@ -1168,14 +1253,19 @@ function allocationCurrent(){
 function rebalanceSummaryText(){
   return state.allocTargets?"已設定配置目標":"尚未設定配置目標";
 }
-function rebalanceHTML(){
-  var cur=allocationCurrent(), tg=state.allocTargets||{};
-  var html='<div class="filters">'+ALLOC_GROUPS.map(function(g){
+function allocTargetsHTML(){
+  var tg=state.allocTargets||{};
+  return '<div class="filters">'+ALLOC_GROUPS.map(function(g){
       return '<label>'+g[1]+'目標 %<input id="alloc-'+g[0]+'" type="number" step="0.1" min="0" max="100" value="'+(tg[g[0]]!=null?tg[g[0]]:"")+'"></label>';
     }).join("")+'</div>'
-    + '<div class="btns"><button class="primary" onclick="saveAllocTargets()">儲存配置目標</button></div>';
+    + '<div class="btns"><button class="primary" onclick="saveAllocTargets()">儲存配置目標</button></div>'
+    + '<p class="note">填好四類百分比（合計 100%）儲存後，上方「資產配置與再平衡」會算出每類要買進／賣出多少金額回到目標。未設定時不會用預設值編造建議。</p>';
+}
+function rebalanceHTML(){
+  var cur=allocationCurrent(), tg=state.allocTargets||{};
+  var html='';
   if(!state.allocTargets){
-    return html+'<p class="note">尚未設定配置目標，填好四類百分比（合計 100%）儲存後，這裡會算出每類要買進／賣出多少金額回到目標。不會用預設值編造建議。</p>';
+    return '<p class="note">尚未設定配置目標，請在下方「資產配置目標」填好四類百分比（合計 100%）儲存後，這裡會算出每類要買進／賣出多少金額回到目標。不會用預設值編造建議。</p>';
   }
   html+=ALLOC_GROUPS.map(function(g){
     var pct=cur.total?cur[g[0]]/cur.total*100:0;
