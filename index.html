@@ -61,6 +61,33 @@ svg.chart{width:100%;height:auto;display:block}
 .chart-hint{font-size:12px;color:var(--muted)}
 .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin:12px 0}
 .check input{width:auto}
+.page-tools{display:flex;justify-content:flex-end;gap:8px;margin:10px 0 2px}
+.section{padding:0;overflow:hidden}
+.section.hero{border:1px solid var(--line)}
+.sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+.sec-head h2{margin:0;font-size:16px}
+.sec-summary{color:var(--muted);font-size:13px;margin-top:3px;line-height:1.5;word-break:break-word}
+.sec-toggle{flex:0 0 auto;padding:5px 11px;font-size:13px;background:rgba(255,255,255,.75)}
+.sec-body{padding:0 14px 14px}
+.sec-body>.card{margin:0;box-shadow:none}
+.menu-row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+details.menu{position:relative}
+details.menu>summary{list-style:none;cursor:pointer;border-radius:999px;padding:9px 16px;font-weight:700;border:1px solid var(--line);background:#fff}
+details.menu>summary::-webkit-details-marker{display:none}
+details.menu.export>summary{background:var(--accent);color:#fff;border-color:var(--accent)}
+details.menu .menu-panel{position:static;margin-top:8px;width:min(430px,88vw);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.16);padding:10px}
+.menu-panel h4{margin:8px 4px 5px;font-size:13px;color:var(--muted)}
+.menu-panel .menu-items{display:flex;flex-wrap:wrap;gap:6px}
+.menu-panel button{padding:7px 11px;font-size:14px}
+.menu-panel label.file-btn{margin:0}
+.menu-panel label.file-btn span{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:7px 11px;cursor:pointer;color:var(--ink);font-size:14px}
+[data-lp-type]{-webkit-touch-callout:none}
+.action-sheet{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.action-sheet button{width:100%;padding:13px;font-size:16px}
+.undo-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:88px;z-index:60;background:#17352b;color:#fff;border-radius:999px;padding:10px 12px 10px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 28px rgba(0,0,0,.28);max-width:92vw;font-size:14px}
+.undo-bar .msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.undo-bar button{flex:0 0 auto;border:none;background:rgba(255,255,255,.16);color:#fff;padding:7px 13px}
+.undo-bar button.undo{background:var(--pink);color:#6d2438;font-weight:800}
 </style>
 </head>
 <body>
@@ -71,6 +98,7 @@ svg.chart{width:100%;height:auto;display:block}
 <main id="app"></main>
 <nav class="tabs" id="tabs"></nav>
 <div id="modal-root"></div>
+<div id="undo-root"></div>
 <script>
 "use strict";
 var LS_KEY = "personal-accounting-v1";
@@ -89,7 +117,7 @@ var LIABILITY_TYPES = {credit:true, loan:true};
 var POSITION_GROUPS = {tw:"台股", us:"美股", bond:"海外債", fund:"基金", crypto:"加密貨幣", other:"其他"};
 var KIND_LABEL = {income:"收入", expense:"支出", transfer:"移轉"};
 function defaultState(){
-  return {accounts:[], transactions:[], positions:[], bills:[], closings:[],
+  return {accounts:[], transactions:[], positions:[], bills:[], closings:[], trash:[],
     categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)), fx:32};
 }
 var state = loadState();
@@ -99,6 +127,7 @@ function loadState(){
     if(!raw) return defaultState();
     var s = JSON.parse(raw), d = defaultState();
     for(var k in d){ if(s[k]===undefined) s[k]=d[k]; }
+    if(!Array.isArray(s.trash)) s.trash=[];
     return s;
   }catch(e){ return defaultState(); }
 }
@@ -145,6 +174,197 @@ function totals(){
 function monthTx(month){ return state.transactions.filter(function(t){ return (t.date||"").slice(0,7)===month; }); }
 function sumKind(txs,kind){ return txs.filter(function(t){return t.kind===kind;}).reduce(function(s,t){return s+num(t.amount);},0); }
 function accName(id){ var a=findById(state.accounts,id); return a?a.name:"（已刪除帳戶）"; }
+/* ===== 回收桶（刪除後可還原） =====
+   刪除帳戶時，明細／帳單／部位保留原本的 accountId（畫面顯示為未歸戶／已刪除帳戶），
+   還原帳戶（同 id）後自動重新連結。明細刪除／還原的餘額調整也會套用到回收桶中的帳戶，
+   確保任何刪除順序下餘額都一致。 */
+function findAccountAnywhere(id){
+  var a=findById(state.accounts,id); if(a) return a;
+  var trash=state.trash||[];
+  for(var i=0;i<trash.length;i++)
+    if(trash[i].type==="account" && trash[i].item && trash[i].item.id===id) return trash[i].item;
+  return null;
+}
+var TRASH_TYPES={
+  account:{label:"帳戶",arr:"accounts"},
+  bill:{label:"帳單",arr:"bills"},
+  transaction:{label:"收支明細",arr:"transactions"},
+  position:{label:"投資部位",arr:"positions"}
+};
+function trashLabel(type,item){
+  if(!item) return "";
+  if(type==="account") return item.name||"帳戶";
+  if(type==="bill") return (item.name||"帳單")+"・"+fmtMoney(item.amount);
+  if(type==="transaction") return (item.description||item.category||"明細")+"・"+fmt(item.amount)+"・"+(item.date||"");
+  if(type==="position") return (item.name||"部位")+(item.symbol?" "+item.symbol:"");
+  return "";
+}
+function deleteToTrash(type,id){
+  var meta=TRASH_TYPES[type]; if(!meta) return null;
+  if(!Array.isArray(state.trash)) state.trash=[];
+  var arr=state[meta.arr], idx=-1;
+  for(var i=0;i<arr.length;i++) if(arr[i].id===id){ idx=i; break; }
+  if(idx<0) return null;
+  var item=arr[idx];
+  if(type==="transaction") adjustBalance(item,-1);
+  arr.splice(idx,1);
+  var entry={trashId:uid(), type:type, item:item, deletedAt:new Date().toISOString(),
+    label:trashLabel(type,item)};
+  state.trash.push(entry);
+  return entry;
+}
+function restoreFromTrash(trashId){
+  if(!Array.isArray(state.trash)) state.trash=[];
+  var idx=-1;
+  for(var i=0;i<state.trash.length;i++) if(state.trash[i].trashId===trashId){ idx=i; break; }
+  if(idx<0) return null;
+  var entry=state.trash[idx], meta=TRASH_TYPES[entry.type];
+  if(!meta) return null;
+  if(findById(state[meta.arr],entry.item.id)) return null;
+  state.trash.splice(idx,1);
+  state[meta.arr].push(entry.item);
+  if(entry.type==="transaction") adjustBalance(entry.item,1);
+  return entry;
+}
+function permanentDeleteTrash(trashId){
+  if(!Array.isArray(state.trash)) state.trash=[];
+  var before=state.trash.length;
+  state.trash=state.trash.filter(function(e){return e.trashId!==trashId;});
+  return state.trash.length<before;
+}
+function clearTrash(){ state.trash=[]; }
+function trashListHTML(){
+  var list=(state.trash||[]).slice().reverse();
+  if(!list.length) return '<div class="empty">回收桶是空的。長按帳戶、帳單、收支明細或投資部位，選擇「刪除」後會移到這裡，可還原。</div>';
+  return list.map(function(e){
+    return '<div class="row"><div class="main"><div class="title">'+esc(e.label||trashLabel(e.type,e.item))
+      + '<span class="badge warn">'+TRASH_TYPES[e.type].label+'</span></div>'
+      + '<div class="meta">刪除於 '+esc((e.deletedAt||"").slice(0,10))+'</div></div>'
+      + '<div class="btns" style="margin:0"><button class="small primary" onclick="restoreTrashUI(\''+e.trashId+'\')">還原</button>'
+      + '<button class="small danger" onclick="permanentTrashUI(\''+e.trashId+'\')">永久刪除</button></div></div>';
+  }).join("")
+    + '<div class="btns"><button class="danger" onclick="clearTrashUI()">清空回收桶</button></div>';
+}
+function trashSectionHTML(id){
+  if(!state.trash || !state.trash.length) return "";
+  return sectionHTML(id,"回收桶",state.trash.length+" 件・可還原",trashListHTML());
+}
+var undoTimer=null;
+function hideUndo(){
+  if(undoTimer){ clearTimeout(undoTimer); undoTimer=null; }
+  var r=document.getElementById("undo-root"); if(r) r.innerHTML="";
+}
+function showUndo(entry){
+  var r=document.getElementById("undo-root"); if(!r) return;
+  r.innerHTML='<div class="undo-bar"><span class="msg">已刪除「'+esc(entry.label)+'」，移到回收桶</span>'
+    + '<button class="undo" onclick="undoDelete(\''+entry.trashId+'\')">還原</button>'
+    + '<button onclick="hideUndo()">關閉</button></div>';
+  if(undoTimer) clearTimeout(undoTimer);
+  undoTimer=setTimeout(hideUndo,10000);
+}
+function undoDelete(trashId){
+  var e=restoreFromTrash(trashId);
+  hideUndo();
+  if(e){ save(); render(); }
+}
+function restoreTrashUI(trashId){
+  var e=restoreFromTrash(trashId);
+  if(e){ save(); render(); }
+}
+function permanentTrashUI(trashId){
+  if(!confirm("確定永久刪除？永久刪除後無法還原。")) return;
+  if(permanentDeleteTrash(trashId)){ save(); render(); }
+}
+function clearTrashUI(){
+  if(!confirm("確定清空回收桶？裡面的項目將無法還原。")) return;
+  clearTrash(); save(); render();
+}
+function deleteItem(type,id){
+  var e=deleteToTrash(type,id);
+  if(!e) return;
+  if(type==="account") detailAccountId=null;
+  if(type==="bill") detailBillId=null;
+  save(); closeModal(); render(); showUndo(e);
+}
+/* ===== 長按（桌面右鍵）編輯／刪除選單 ===== */
+var LONG_PRESS_MS=500, lpTimer=null, lpStart=null;
+var suppressClickUntil=0, suppressClickKey="";
+function lpRowFromEvent(e){
+  return (e && e.target && e.target.closest) ? e.target.closest("[data-lp-type]") : null;
+}
+function cancelLongPress(){ if(lpTimer){ clearTimeout(lpTimer); lpTimer=null; } }
+function onPointerDown(e){
+  if(e.button!==undefined && e.button!==0) return;
+  var row=lpRowFromEvent(e); if(!row) return;
+  cancelLongPress();
+  var start={x:e.clientX||0, y:e.clientY||0,
+    type:row.getAttribute("data-lp-type"), id:row.getAttribute("data-lp-id")};
+  lpStart=start;
+  lpTimer=setTimeout(function(){
+    lpTimer=null;
+    suppressClickUntil=Date.now()+900;
+    suppressClickKey=start.type+":"+start.id;
+    if(typeof navigator!=="undefined" && navigator.vibrate) navigator.vibrate(10);
+    openItemMenu(start.type,start.id);
+  },LONG_PRESS_MS);
+}
+function onPointerMove(e){
+  if(lpTimer && lpStart && Math.hypot((e.clientX||0)-lpStart.x,(e.clientY||0)-lpStart.y)>10)
+    cancelLongPress();
+}
+function onContextMenu(e){
+  var row=lpRowFromEvent(e); if(!row) return;
+  e.preventDefault(); cancelLongPress();
+  suppressClickUntil=Date.now()+900;
+  suppressClickKey=row.getAttribute("data-lp-type")+":"+row.getAttribute("data-lp-id");
+  openItemMenu(row.getAttribute("data-lp-type"),row.getAttribute("data-lp-id"));
+}
+function onClickCapture(e){
+  if(Date.now()>=suppressClickUntil) return;
+  var row=lpRowFromEvent(e); if(!row) return;
+  if(suppressClickKey===row.getAttribute("data-lp-type")+":"+row.getAttribute("data-lp-id")){
+    e.preventDefault(); e.stopPropagation(); suppressClickUntil=0;
+  }
+}
+function openItemMenu(type,id){
+  var meta=TRASH_TYPES[type]; if(!meta) return;
+  var item=findById(state[meta.arr],id); if(!item) return;
+  openModal('<h2>'+esc(trashLabel(type,item))+'</h2>'
+    + '<p class="note">'+meta.label+'・刪除後會移到回收桶，可還原。</p>'
+    + '<div class="action-sheet">'
+    + '<button class="primary" onclick="editItemFromMenu(\''+type+'\',\''+id+'\')">編輯</button>'
+    + '<button class="danger" onclick="deleteItem(\''+type+'\',\''+id+'\')">刪除（移到回收桶）</button>'
+    + '<button onclick="closeModal()">取消</button></div>');
+}
+function editItemFromMenu(type,id){
+  closeModal();
+  if(type==="account") editAccount(id);
+  else if(type==="bill") editBill(id);
+  else if(type==="transaction") editTx(id);
+  else if(type==="position") editPosition(id);
+}
+var COLLAPSE_KEY = "personal-accounting-collapse-v1";
+var collapseState = (function(){ try{return JSON.parse(localStorage.getItem(COLLAPSE_KEY)||"{}");}catch(e){return {};} })();
+function saveCollapse(){ try{localStorage.setItem(COLLAPSE_KEY,JSON.stringify(collapseState));}catch(e){} }
+function isCollapsed(id){ return !!collapseState[id]; }
+function toggleSection(id){ collapseState[id]=!collapseState[id]; saveCollapse(); render(); }
+function setAllSections(collapsed){
+  var els=document.querySelectorAll("[data-sec]");
+  Array.prototype.forEach.call(els,function(el){ collapseState[el.getAttribute("data-sec")]=collapsed; });
+  saveCollapse(); render();
+}
+function pageToolsHTML(){
+  return '<div class="page-tools"><button class="small" onclick="setAllSections(false)">全部展開</button>'
+    + '<button class="small" onclick="setAllSections(true)">全部收合</button></div>';
+}
+function sectionHTML(id,title,summary,body,extraClass){
+  var collapsed=isCollapsed(id);
+  return '<section class="card section '+(extraClass||"")+'" data-sec="'+esc(id)+'">'
+    + '<div class="sec-head" onclick="toggleSection(\''+id+'\')" role="button" aria-expanded="'+(!collapsed)+'">'
+    + '<div><h2>'+title+'</h2>'+(summary?'<div class="sec-summary">'+summary+'</div>':'')+'</div>'
+    + '<button type="button" class="sec-toggle" onclick="event.stopPropagation();toggleSection(\''+id+'\')">'+(collapsed?"展開 ▸":"收合 ▾")+'</button></div>'
+    + (collapsed?'':'<div class="sec-body">'+body+'</div>')+'</section>';
+}
 var view = "overview";
 var detailAccountId = null, detailBillId = null;
 var txFilter = {month:thisMonth(), kind:"all", category:"all", q:""};
@@ -154,7 +374,7 @@ function render(){
   document.getElementById("tabs").innerHTML = TABS.map(function(t){
     return '<button class="'+(view===t[0]?"active":"")+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';
   }).join("");
-  var html = changelogHTML();
+  var html = changelogHTML() + pageToolsHTML();
   if(detailAccountId) html += accountDetailHTML();
   else if(detailBillId) html += billDetailHTML();
   else if(view==="overview") html += overviewHTML();
@@ -170,6 +390,7 @@ function render(){
 function go(v){ view=v; detailAccountId=null; detailBillId=null; render(); }
 function changelogHTML(){
   return '<details class="changelog" open><summary>更動內容（點按收合／展開）</summary><ul>'
+    + '<li>2026-12-23：每頁每個項目新增展開／收合按鈕（收合時仍顯示標題與重點金額），每頁附「全部展開／全部收合」，收合狀態會記住；設定頁匯出／匯入改為下拉式選單，匯出新增 XLSX（Excel，金額為數字）與 XML 格式（收支／帳戶／投資／帳單），匯入新增 CSV／XLSX／XML 收支明細（保留收入・支出・移轉、分類、帳戶與末4碼，自動略過完全重複列），JSON 完整備份維持不變；帳戶、帳單、收支明細、投資部位可長按（桌面右鍵）選擇編輯或刪除，短按維持原行為，刪除後移到回收桶，可立即還原，也可在總覽底部或設定頁的回收桶還原、永久刪除或清空，刪除帳戶後還原會重新連結其明細與帳單。</li>'
     + '<li>2026-12-22：新增「代管資產（不計入）」——帳戶可勾選「不計入資產／淨資產」（例如家人暫放的定存）並填備註；這類帳戶在總覽另外分組列示，不計入總資產、淨資產、資產配置、月結快照與 CSV 資產總計（CSV 另列代管合計與是否計入欄位）。舊資料未勾選者維持計入。</li>'
     + '<li>2026-12-21：歷史補結月份淨資產改顯示「—（當時未結算）」——事後補結的月份只凍結收入／支出／結餘，資產／負債／淨資產不再誤用結算當下的數字；淨資產走勢圖只畫有真實快照的月份（結算日在該月內或月底後 10 天內）。</li>'
     + '<li>2026-12-21：統計折線圖可縮放與拖曳——月結頁收支圖與淨資產走勢圖支援雙指捏合／滾輪縮放、拖曳平移，附重設按鈕。</li>'
@@ -188,7 +409,7 @@ function accountRowHTML(a){
   }
   if(a.type==="investment") meta += "・餘額為帳戶現金，持股市值另計入投資";
   if(a.note) meta += "<br>備註："+esc(a.note);
-  return '<div class="row" onclick="openAccount(\''+a.id+'\')" style="cursor:pointer"><div class="main">'
+  return '<div class="row" data-lp-type="account" data-lp-id="'+a.id+'" onclick="openAccount(\''+a.id+'\')" style="cursor:pointer"><div class="main">'
     + '<div class="title">'+esc(a.name)+(isLiab?'<span class="badge warn">負債</span>':'')+(isExcluded(a)?'<span class="badge">代管・不計入</span>':'')+'</div>'
     + '<div class="meta">'+meta+'</div></div>'
     + '<div class="amt'+(isLiab?" exp":"")+'">'+(isLiab?"-":"")+bal+'</div></div>';
@@ -196,26 +417,27 @@ function accountRowHTML(a){
 function overviewHTML(){
   var t = totals(), m = monthTx(thisMonth());
   var inc = sumKind(m,"income"), exp = sumKind(m,"expense"), tr = sumKind(m,"transfer");
-  var html = '<div class="card hero"><div class="sub">淨資產（資產 − 負債）</div>'
-    + '<div class="big">'+fmtMoney(t.net)+'</div>'
+  var html = sectionHTML("overview-net","淨資產（資產 − 負債）",fmtMoney(t.net),
+    '<div class="big">'+fmtMoney(t.net)+'</div>'
     + '<div class="sub">總資產 '+fmtMoney(t.assets)+'　・　總負債 '+fmtMoney(t.liabilities)+'　・　投資市值 '+fmtMoney(t.invest)+'</div>'
-    + (custodiedAccounts().length ? '<div class="sub">代管資產（不計入）合計 '+fmtMoney(t.custodied)+'，未計入上方總資產／淨資產</div>' : '')
-    + '</div>';
-  html += '<div class="grid3">'
+    + (custodiedAccounts().length ? '<div class="sub">代管資產（不計入）合計 '+fmtMoney(t.custodied)+'，未計入上方總資產／淨資產</div>' : ''),"hero");
+  html += sectionHTML("overview-month","本月收支","收入 "+fmt(inc)+"・支出 "+fmt(exp)+"・結餘 "+fmt(inc-exp),
+    '<div class="grid3">'
     + '<div class="stat"><div class="lab">本月收入</div><div class="val inc">'+fmt(inc)+'</div></div>'
     + '<div class="stat"><div class="lab">本月支出</div><div class="val exp">'+fmt(exp)+'</div></div>'
     + '<div class="stat"><div class="lab">本月結餘</div><div class="val">'+fmt(inc-exp)+'</div></div>'
     + '<div class="stat"><div class="lab">本月移轉（不計收支）</div><div class="val">'+fmt(tr)+'</div></div>'
-    + '</div>';
+    + '</div>');
   var pending = state.bills.filter(function(b){return !b.paid;})
     .sort(function(x,y){return (x.dueDate||"")<(y.dueDate||"")?-1:1;});
   if(pending.length){
-    html += '<h2>繳款提醒</h2><div class="card">' + pending.slice(0,5).map(billRowHTML).join("") + '</div>';
+    html += sectionHTML("overview-bills","繳款提醒","待繳 "+pending.length+" 張・共 "+fmtMoney(pending.reduce(function(s,b){return s+num(b.amount);},0)), pending.slice(0,5).map(billRowHTML).join(""));
   }
   html += '<div class="btns"><button class="primary" onclick="editAccount()">＋ 新增帳戶</button>'
     + '<button class="pink" onclick="editTx()">＋ 記一筆</button></div>';
   if(!state.accounts.length){
-    html += '<div class="card empty">還沒有帳戶。<br>第一步：點「＋ 新增帳戶」，把存款、現金、信用卡等建進來；<br>第二步：點「＋ 記一筆」開始記帳。</div>';
+    html += sectionHTML("overview-empty","帳戶","尚未建立",'<div class="empty">還沒有帳戶。<br>第一步：點「＋ 新增帳戶」，把存款、現金、信用卡等建進來；<br>第二步：點「＋ 記一筆」開始記帳。</div>');
+    html += trashSectionHTML("overview-trash");
     return html;
   }
   var order = ["twd_saving","fx_saving","fixed_deposit","epayment","eticket","cash","investment","other_asset","credit","loan"];
@@ -223,19 +445,19 @@ function overviewHTML(){
     var list = state.accounts.filter(function(a){return a.type===type && !isExcluded(a);});
     if(!list.length) return;
     var sub = list.reduce(function(s,a){return s+accTWD(a);},0);
-    html += '<h2>'+ACCOUNT_TYPES[type]+'　<span class="sub">小計 '+(LIABILITY_TYPES[type]?"-":"")+fmtMoney(sub)+'</span></h2>'
-      + '<div class="card">' + list.map(accountRowHTML).join("") + '</div>';
+    html += sectionHTML("overview-acc-"+type,ACCOUNT_TYPES[type],"小計 "+(LIABILITY_TYPES[type]?"-":"")+fmtMoney(sub)+"・"+list.length+" 個帳戶", list.map(accountRowHTML).join(""));
   });
   var custodied = custodiedAccounts();
   if(custodied.length){
-    html += '<h2>代管資產（不計入）　<span class="sub">合計 '+fmtMoney(t.custodied)+'</span></h2>'
-      + '<p class="note">以下為代管／家人暫放等不屬於自己的帳戶，不計入總資產、淨資產、資產配置與月結快照。</p>'
-      + '<div class="card">' + custodied.map(accountRowHTML).join("") + '</div>';
+    html += sectionHTML("overview-custodied","代管資產（不計入）","合計 "+fmtMoney(t.custodied),
+      '<p class="note">以下為代管／家人暫放等不屬於自己的帳戶，不計入總資產、淨資產、資產配置與月結快照。</p>'
+      + custodied.map(accountRowHTML).join(""));
   }
   if(state.positions.length){
-    html += '<h2>投資部位</h2><div class="card">' + investSummaryHTML()
-      + '<div class="btns"><button onclick="go(\'invest\')">查看投資明細</button></div></div>';
+    html += sectionHTML("overview-invest","投資部位","市值 "+fmtMoney(t.invest), investSummaryHTML()
+      + '<div class="btns"><button onclick="go(\'invest\')">查看投資明細</button></div>');
   }
+  html += trashSectionHTML("overview-trash");
   return html;
 }
 function investSummaryHTML(){
@@ -260,7 +482,7 @@ function openAccount(id){ detailAccountId=id; detailBillId=null; detailMonth="al
 function txRowHTML(t){
   var sign = t.kind==="income" ? "+" : (t.kind==="expense" ? "-" : "");
   var cls = t.kind==="income" ? "inc" : (t.kind==="expense" ? "exp" : "");
-  return '<div class="row" onclick="editTx(\''+t.id+'\')" style="cursor:pointer"><div class="main">'
+  return '<div class="row" data-lp-type="transaction" data-lp-id="'+t.id+'" onclick="editTx(\''+t.id+'\')" style="cursor:pointer"><div class="main">'
     + '<div class="title">'+esc(t.description||t.category)+'<span class="badge mint">'+esc(t.category)+'</span></div>'
     + '<div class="meta">'+esc(t.date)+'・'+KIND_LABEL[t.kind]+'・'+esc(accName(t.accountId))
     + (t.last4?'・末4碼 '+esc(t.last4):'') + (t.note?'・'+esc(t.note):'') + '</div></div>'
@@ -285,7 +507,7 @@ function groupedByLast4HTML(txs){
   var keys = Object.keys(groups).sort(function(a,b){return groups[b].total-groups[a].total;});
   if(!keys.length) return "";
   var total = keys.reduce(function(s,k){return s+groups[k].total;},0);
-  return '<h3>信用卡支出依末4碼分組</h3>' + keys.map(function(k){
+  return keys.map(function(k){
     var g=groups[k], share = total? (g.total/total*100).toFixed(1):"0.0";
     return '<div class="row"><div class="main"><div class="title">'+esc(k)+'</div>'
       + '<div class="meta">'+g.count+' 筆・佔 '+share+'%</div></div>'
@@ -301,20 +523,22 @@ function accountDetailHTML(){
   var html = '<div class="btns"><button onclick="go(\'overview\')">← 返回總覽</button>'
     + '<button onclick="editAccount(\''+a.id+'\')">編輯帳戶</button>'
     + '<button class="pink" onclick="editTx(null,\''+a.id+'\')">＋ 記一筆</button></div>';
-  html += '<div class="card hero"><div class="sub">'+ACCOUNT_TYPES[a.type]+(a.bank?"・"+esc(a.bank):"")+(a.last4?"・末4碼 "+esc(a.last4):"")+'</div>'
-    + '<div class="big">'+esc(a.name)+'</div>'
-    + '<div class="sub">'+(a.type==="credit"?"待繳 ":"餘額 ")+(a.currency==="USD"?fmtUSD(a.balance)+"（約 "+fmtMoney(accTWD(a))+"）":fmtMoney(a.balance))
+  var balText=(a.type==="credit"?"待繳 ":"餘額 ")+(a.currency==="USD"?fmtUSD(a.balance)+"（約 "+fmtMoney(accTWD(a))+"）":fmtMoney(a.balance));
+  html += sectionHTML("accdetail-summary-"+a.id,esc(a.name),balText,
+    '<div class="sub">'+ACCOUNT_TYPES[a.type]+(a.bank?"・"+esc(a.bank):"")+(a.last4?"・末4碼 "+esc(a.last4):"")+'</div>'
+    + '<div class="big">'+esc(a.name)+'</div><div class="sub">'+balText
     + (a.type==="credit"&&num(a.creditLimit)>0 ? "・可用額度 "+fmtMoney(num(a.creditLimit)-num(a.balance)) : "")
     + (isExcluded(a) ? '<br>代管資產（不計入總資產／淨資產）' : '')
-    + (a.note ? '<br>備註：'+esc(a.note) : '') + '</div></div>';
-  html += '<div class="filters"><select onchange="detailMonth=this.value;render()">'+monthOptionsHTML(detailMonth,true)+'</select></div>';
-  html += '<div class="grid3">'
+    + (a.note ? '<br>備註：'+esc(a.note) : '') + '</div>',"hero");
+  html += sectionHTML("accdetail-stats-"+a.id,"期間統計","收入 "+fmt(sumKind(txs,"income"))+"・支出 "+fmt(sumKind(txs,"expense"))+"・移轉 "+fmt(sumKind(txs,"transfer")),
+    '<div class="filters"><select onchange="detailMonth=this.value;render()">'+monthOptionsHTML(detailMonth,true)+'</select></div>'
+    + '<div class="grid3">'
     + '<div class="stat"><div class="lab">收入</div><div class="val inc">'+fmt(sumKind(txs,"income"))+'</div></div>'
     + '<div class="stat"><div class="lab">支出</div><div class="val exp">'+fmt(sumKind(txs,"expense"))+'</div></div>'
-    + '<div class="stat"><div class="lab">移轉</div><div class="val">'+fmt(sumKind(txs,"transfer"))+'</div></div></div>';
-  if(a.type==="credit") html += '<div class="card">'+groupedByLast4HTML(txs)+'</div>';
-  html += '<h2>明細（點按可編輯）</h2><div class="card">'
-    + (txs.length ? txs.map(txRowHTML).join("") : '<div class="empty">這個期間沒有明細。</div>') + '</div>';
+    + '<div class="stat"><div class="lab">移轉</div><div class="val">'+fmt(sumKind(txs,"transfer"))+'</div></div></div>');
+  if(a.type==="credit" && groupedByLast4HTML(txs)) html += sectionHTML("accdetail-last4-"+a.id,"信用卡支出依末4碼分組","支出 "+fmt(sumKind(txs,"expense")),groupedByLast4HTML(txs));
+  html += sectionHTML("accdetail-tx-"+a.id,"明細（點按編輯・長按更多）",txs.length+" 筆・支出 "+fmt(sumKind(txs,"expense")),
+    txs.length ? txs.map(txRowHTML).join("") : '<div class="empty">這個期間沒有明細。</div>');
   return html;
 }
 /* ===== 收支 ===== */
@@ -330,8 +554,9 @@ function txHTML(){
   var cats = [];
   ["income","expense","transfer"].forEach(function(k){ state.categories[k].forEach(function(c){ if(cats.indexOf(c)<0) cats.push(c); }); });
   var html = '<h2>收支明細</h2><div class="btns"><button class="primary" onclick="editTx()">＋ 記一筆</button></div>';
-  if(!state.accounts.length) html += '<div class="card empty">請先到總覽新增帳戶，再開始記帳。</div>';
-  html += '<div class="filters">'
+  if(!state.accounts.length) html += sectionHTML("tx-empty","提示","尚未建立帳戶",'<div class="empty">請先到總覽新增帳戶，再開始記帳。</div>');
+  html += sectionHTML("tx-filters","篩選",(f.month==="all"?"全部月份":f.month)+"・"+(f.kind==="all"?"全部類型":KIND_LABEL[f.kind]),
+    '<div class="filters">'
     + '<select onchange="txFilter.month=this.value;render()">'+monthOptionsHTML(f.month,true)+'</select>'
     + '<select onchange="txFilter.kind=this.value;render()">'
     + '<option value="all"'+(f.kind==="all"?" selected":"")+'>全部類型</option>'
@@ -340,13 +565,14 @@ function txHTML(){
     + '<select onchange="txFilter.category=this.value;render()"><option value="all"'+(f.category==="all"?" selected":"")+'>全部分類</option>'
     + cats.map(function(c){return '<option value="'+esc(c)+'"'+(f.category===c?" selected":"")+'>'+esc(c)+'</option>';}).join("")+'</select>'
     + '<input placeholder="搜尋店家／備註" value="'+esc(f.q)+'" onchange="txFilter.q=this.value;render()">'
-    + '</div>';
-  html += '<div class="grid3">'
+    + '</div>');
+  html += sectionHTML("tx-stats","統計","收入 "+fmt(sumKind(txs,"income"))+"・支出 "+fmt(sumKind(txs,"expense"))+"・結餘 "+fmt(sumKind(txs,"income")-sumKind(txs,"expense")),
+    '<div class="grid3">'
     + '<div class="stat"><div class="lab">收入</div><div class="val inc">'+fmt(sumKind(txs,"income"))+'</div></div>'
     + '<div class="stat"><div class="lab">支出</div><div class="val exp">'+fmt(sumKind(txs,"expense"))+'</div></div>'
-    + '<div class="stat"><div class="lab">結餘（移轉不計）</div><div class="val">'+fmt(sumKind(txs,"income")-sumKind(txs,"expense"))+'</div></div></div>';
-  html += '<div class="card">' + (txs.length ? txs.map(txRowHTML).join("")
-    : '<div class="empty">沒有符合的明細。點「＋ 記一筆」新增第一筆吧。</div>') + '</div>';
+    + '<div class="stat"><div class="lab">結餘（移轉不計）</div><div class="val">'+fmt(sumKind(txs,"income")-sumKind(txs,"expense"))+'</div></div></div>');
+  html += sectionHTML("tx-list","明細清單",txs.length+" 筆・支出 "+fmt(sumKind(txs,"expense")),
+    txs.length ? txs.map(txRowHTML).join("") : '<div class="empty">沒有符合的明細。點「＋ 記一筆」新增第一筆吧。</div>');
   return html;
 }
 /* ===== 投資 ===== */
@@ -354,10 +580,10 @@ function investHTML(){
   var html = '<h2>投資部位</h2><p class="note">本機版市價需手動更新（編輯部位的「目前價格」），不會自動抓價。海外債可把數量填面額、價格填每 1 元面額的價格（例如面額 3,000、價格 0.9111），市值即面額×價格。</p>';
   html += '<div class="btns"><button class="primary" onclick="editPosition()">＋ 新增部位</button></div>';
   if(!state.positions.length){
-    html += '<div class="card empty">還沒有投資部位。點「＋ 新增部位」加入台股、美股或海外債。</div>';
+    html += sectionHTML("invest-empty","投資部位","尚未建立",'<div class="empty">還沒有投資部位。點「＋ 新增部位」加入台股、美股或海外債。</div>');
     return html;
   }
-  html += '<div class="card">' + investSummaryHTML() + '</div>';
+  html += sectionHTML("invest-summary","投資總覽","市值 "+fmtMoney(state.positions.reduce(function(s,p){return s+posMV(p);},0)),investSummaryHTML());
   var total = state.positions.reduce(function(s,p){return s+posMV(p);},0);
   Object.keys(POSITION_GROUPS).forEach(function(g){
     var list = state.positions.filter(function(p){return p.group===g;});
@@ -365,19 +591,17 @@ function investHTML(){
     var sub = list.reduce(function(s,p){return s+posMV(p);},0);
     var cost = list.reduce(function(s,p){return s+posCost(p);},0);
     var pnl = sub-cost;
-    html += '<h2>'+POSITION_GROUPS[g]+'　<span class="sub">市值 '+fmtMoney(sub)
-      + (total?'（'+(sub/total*100).toFixed(1)+'%）':'')
-      + '・損益 <span class="'+(pnl>=0?"pos":"neg")+'">'+(pnl>=0?"+":"")+fmt(pnl)+'</span></span></h2><div class="card">'
-      + list.map(function(p){
+    html += sectionHTML("invest-"+g,POSITION_GROUPS[g],"市值 "+fmtMoney(sub)+(total?"（"+(sub/total*100).toFixed(1)+"%）":"")+"・損益 "+(pnl>=0?"+":"")+fmt(pnl),
+      list.map(function(p){
           var mv=posMV(p), c=posCost(p), pl=mv-c, pct=c?(pl/c*100):0;
-          return '<div class="row" onclick="editPosition(\''+p.id+'\')" style="cursor:pointer"><div class="main">'
+          return '<div class="row" data-lp-type="position" data-lp-id="'+p.id+'" onclick="editPosition(\''+p.id+'\')" style="cursor:pointer"><div class="main">'
             + '<div class="title">'+esc(p.name)+(p.symbol?' <span class="sub">'+esc(p.symbol)+'</span>':'')
             + '<span class="badge '+(isBond(p)?"mint":"")+'">'+(isBond(p)?"債券":"股票")+'</span></div>'
             + '<div class="meta">數量 '+num(p.qty).toLocaleString()+'・均價 '+(p.currency==="USD"?fmtUSD(p.avgCost):fmt(p.avgCost))
             + '・現價 '+(p.currency==="USD"?fmtUSD(p.price):fmt(p.price))
             + (p.note?'・'+esc(p.note):'')+'</div></div>'
             + '<div class="amt">'+fmtMoney(mv)+'<div class="meta '+(pl>=0?"pos":"neg")+'">'+(pl>=0?"+":"")+fmt(pl)+'（'+pct.toFixed(1)+'%）</div></div></div>';
-        }).join("") + '</div>';
+        }).join(""));
   });
   return html;
 }
@@ -393,7 +617,7 @@ function billRowHTML(b){
     : d===0 ? '<span class="badge warn">今天到期</span>'
     : d<=3 ? '<span class="badge warn">剩 '+d+' 天</span>'
     : '<span class="badge">剩 '+d+' 天</span>';
-  return '<div class="row" onclick="openBill(\''+b.id+'\')" style="cursor:pointer"><div class="main">'
+  return '<div class="row" data-lp-type="bill" data-lp-id="'+b.id+'" onclick="openBill(\''+b.id+'\')" style="cursor:pointer"><div class="main">'
     + '<div class="title">'+esc(b.name)+due+'</div>'
     + '<div class="meta">應繳 '+fmtMoney(b.amount)+'・期限 '+esc(b.dueDate)
     + (b.accountId?'・'+esc(accName(b.accountId)):'') + (b.note?'・'+esc(b.note):'') + '</div></div>'
@@ -403,9 +627,9 @@ function billsHTML(){
   var pending = state.bills.filter(function(b){return !b.paid;}).sort(function(x,y){return x.dueDate<y.dueDate?-1:1;});
   var paid = state.bills.filter(function(b){return b.paid;}).sort(function(x,y){return x.dueDate<y.dueDate?1:-1;});
   var html = '<h2>帳單</h2><div class="btns"><button class="primary" onclick="editBill()">＋ 新增帳單</button></div>';
-  html += '<h3>待繳（共 '+fmtMoney(pending.reduce(function(s,b){return s+num(b.amount);},0))+'）</h3><div class="card">'
-    + (pending.length?pending.map(billRowHTML).join(""):'<div class="empty">沒有待繳帳單。</div>') + '</div>';
-  if(paid.length) html += '<h3>已繳</h3><div class="card">'+paid.map(billRowHTML).join("")+'</div>';
+  html += sectionHTML("bills-pending","待繳","共 "+fmtMoney(pending.reduce(function(s,b){return s+num(b.amount);},0))+"・"+pending.length+" 張",
+    pending.length?pending.map(billRowHTML).join(""):'<div class="empty">沒有待繳帳單。</div>');
+  html += sectionHTML("bills-paid","已繳",paid.length+" 張・共 "+fmtMoney(paid.reduce(function(s,b){return s+num(b.amount);},0)),paid.length?paid.map(billRowHTML).join(""):'<div class="empty">沒有已繳帳單。</div>');
   return html;
 }
 function openBill(id){
@@ -433,16 +657,16 @@ function billDetailHTML(){
   var html = '<div class="btns"><button onclick="go(\'bills\')">← 返回帳單</button>'
     + '<button onclick="editBill(\''+b.id+'\')">編輯帳單</button>'
     + (b.paid?'':'<button class="primary" onclick="markBillPaid(\''+b.id+'\')">標記已繳</button>') + '</div>';
-  html += '<div class="card hero"><div class="sub">'+esc(acc?acc.name:"")+'・信用卡帳單</div>'
-    + '<div class="big">'+esc(b.name)+'</div>'
+  html += sectionHTML("billdetail-summary-"+b.id,esc(b.name),"應繳 "+fmtMoney(b.amount)+"・期限 "+esc(b.dueDate),
+    '<div class="sub">'+esc(acc?acc.name:"")+'・信用卡帳單</div><div class="big">'+esc(b.name)+'</div>'
     + '<div class="sub">應繳 '+fmtMoney(b.amount)+'・期限 '+esc(b.dueDate)+(b.paid?"・已繳":"")
     + '<br>本頁支出合計 '+fmtMoney(expTotal)+'，與應繳差額 '+(diff>=0?"+":"")+fmt(diff)
-    + '（差額可能來自結帳日切分、分期、年費、回饋或漏記，僅供核對）</div></div>';
-  html += '<div class="filters"><select onchange="billDetailMonth=this.value;render()">'
-    + monthOptionsHTML(billDetailMonth||"all",true)+'</select></div>';
-  html += '<div class="card">'+groupedByLast4HTML(txs)+'</div>';
-  html += '<h2>該卡明細（點按可編輯）</h2><div class="card">'
-    + (txs.length?txs.map(txRowHTML).join(""):'<div class="empty">這個期間沒有明細。</div>') + '</div>';
+    + '（差額可能來自結帳日切分、分期、年費、回饋或漏記，僅供核對）</div>',"hero");
+  html += sectionHTML("billdetail-filter-"+b.id,"篩選月份",(billDetailMonth==="all"?"全部月份":billDetailMonth||""),
+    '<div class="filters"><select onchange="billDetailMonth=this.value;render()">'+monthOptionsHTML(billDetailMonth||"all",true)+'</select></div>');
+  if(groupedByLast4HTML(txs)) html += sectionHTML("billdetail-last4-"+b.id,"信用卡支出依末4碼分組","支出 "+fmt(expTotal),groupedByLast4HTML(txs));
+  html += sectionHTML("billdetail-tx-"+b.id,"該卡明細（點按編輯・長按更多）",txs.length+" 筆・支出 "+fmt(expTotal),
+    txs.length?txs.map(txRowHTML).join(""):'<div class="empty">這個期間沒有明細。</div>');
   return html;
 }
 function markBillPaid(id){
@@ -602,15 +826,15 @@ function initCharts(){
 }
 /* ===== 月結 ===== */
 function monthlyHTML(){
-  var html = '<h2>月結</h2><p class="note">月結會凍結該月收入、支出、結餘（移轉不計）；在該月內或月底後 10 天內結算，才會同時凍結資產／負債／淨資產快照。事後補結的歷史月份只凍結收支，資產顯示「—（當時未結算）」，淨資產走勢圖也只畫有快照的月份。快照不含標記「不計入」的代管資產。之後改明細不會影響已結算數字；需要時可刪除後重新結算。</p>';
+  var html = '<h2>月結</h2>' + sectionHTML("monthly-note","月結說明","凍結收支與資產快照",'<p class="note">月結會凍結該月收入、支出、結餘（移轉不計）；在該月內或月底後 10 天內結算，才會同時凍結資產／負債／淨資產快照。事後補結的歷史月份只凍結收支，資產顯示「—（當時未結算）」，淨資產走勢圖也只畫有快照的月份。快照不含標記「不計入」的代管資產。之後改明細不會影響已結算數字；需要時可刪除後重新結算。</p>');
   html += '<div class="btns"><button class="primary" onclick="closeMonthPrompt()">結算一個月份</button></div>';
-  html += '<div class="card"><h3>近 6 個月收支</h3>' + chartBoxHTML("inc") + '</div>';
+  html += sectionHTML("monthly-inc-chart","近 6 個月收支","收入／支出圖",chartBoxHTML("inc"));
   var list = state.closings.slice().sort(function(x,y){return x.month<y.month?1:-1;});
   if(netChartData().length>=1){
-    html += '<div class="card"><h3>淨資產走勢（月結）</h3>' + chartBoxHTML("net") + '</div>';
+    html += sectionHTML("monthly-net-chart","淨資產走勢（月結）",netChartData().length+" 個快照月份",chartBoxHTML("net"));
   }
-  html += '<h3>結算紀錄</h3><div class="card">'
-    + (list.length ? list.map(function(c){
+  html += sectionHTML("monthly-records","結算紀錄",list.length+" 個月",
+    list.length ? list.map(function(c){
         var bal = hasBalanceSnapshot(c)
           ? '資產 '+fmt(c.assets)+'・負債 '+fmt(c.liabilities)+'・淨資產 '+fmt(c.net)
           : '資產 —・負債 —・淨資產 —（當時未結算）';
@@ -619,8 +843,7 @@ function monthlyHTML(){
           + '<br>'+bal
           + '・結算於 '+esc(c.closedAt||"")+'</div></div>'
           + '<button class="small danger" onclick="deleteClosing(\''+c.id+'\')">刪除</button></div>';
-      }).join("") : '<div class="empty">尚未結算任何月份。</div>')
-    + '</div>';
+      }).join("") : '<div class="empty">尚未結算任何月份。</div>');
   return html;
 }
 function closeMonthPrompt(){
@@ -645,62 +868,343 @@ function deleteClosing(id){
 }
 /* ===== 設定 / 備份 ===== */
 function settingsHTML(){
+  function exportItems(format){
+    return ["tx","accounts","positions","bills"].map(function(k){
+      return '<button onclick="exportFile(\''+format+'\',\''+k+'\')">'+EXPORT_KINDS[k].label+'</button>';
+    }).join("");
+  }
+  function importItem(format,accept,label){
+    return '<label class="file-btn"><span>'+label+'</span>'
+      + '<input type="file" accept="'+accept+'" style="display:none" onchange="importTxFile(this,\''+format+'\')"></label>';
+  }
+  var exportMenu = '<details class="menu export"><summary>匯出 ▾</summary><div class="menu-panel">'
+    + '<h4>CSV（Excel 可直接開中文）</h4><div class="menu-items">'+exportItems("csv")+'</div>'
+    + '<h4>XLSX（Excel，金額為數字）</h4><div class="menu-items">'+exportItems("xlsx")+'</div>'
+    + '<h4>XML</h4><div class="menu-items">'+exportItems("xml")+'</div>'
+    + '<h4>完整備份</h4><div class="menu-items"><button onclick="exportJSON();closeMenus()">JSON 備份檔</button></div>'
+    + '</div></details>';
+  var importMenu = '<details class="menu"><summary>匯入 ▾</summary><div class="menu-panel">'
+    + '<h4>完整備份（覆蓋目前全部資料）</h4><div class="menu-items">'
+    + '<label class="file-btn"><span>JSON 備份檔</span>'
+    + '<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(this)"></label></div>'
+    + '<h4>收支明細（新增匯入，不覆蓋、不調整餘額）</h4><div class="menu-items">'
+    + importItem("csv",".csv,text/csv","CSV 收支明細")
+    + importItem("xlsx",".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","XLSX 收支明細")
+    + importItem("xml",".xml,application/xml,text/xml","XML 收支明細")
+    + '</div><p class="note">CSV／XLSX／XML 明細匯入會保留收入・支出・移轉、分類、帳戶與末4碼；完全重複的列自動略過，找不到的帳戶會自動建立（餘額 0）。</p>'
+    + '</div></details>';
   return '<h2>設定與備份</h2>'
-    + '<div class="card"><h3>美元匯率</h3><p class="note">外幣帳戶與美股／海外債換算淨資產時使用（個別帳戶／部位可另填匯率覆蓋）。</p>'
-    + '<label>USD/TWD</label><input id="set-fx" type="number" step="0.01" value="'+esc(state.fx)+'">'
-    + '<div class="btns"><button class="primary" onclick="saveFx()">儲存匯率</button></div></div>'
-    + '<div class="card"><h3>CSV 匯出</h3><div class="btns">'
-    + '<button onclick="exportCSV(\'tx\')">收支明細</button>'
-    + '<button onclick="exportCSV(\'accounts\')">帳戶</button>'
-    + '<button onclick="exportCSV(\'positions\')">投資部位</button>'
-    + '<button onclick="exportCSV(\'bills\')">帳單</button></div></div>'
-    + '<div class="card"><h3>完整備份（JSON）</h3>'
-    + '<p class="note">資料只存在這台裝置的瀏覽器。換手機、換瀏覽器或清除瀏覽資料前，務必先匯出備份；匯入會覆蓋目前全部資料。</p>'
-    + '<div class="btns"><button class="primary" onclick="exportJSON()">匯出備份檔</button>'
-    + '<label style="margin:0"><span style="display:inline-block;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer">匯入備份檔</span>'
-    + '<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(this)"></label></div></div>'
-    + '<div class="card"><h3>危險區</h3><div class="btns">'
-    + '<button class="danger" onclick="clearAll()">清除全部資料</button></div></div>';
+    + sectionHTML("settings-fx","美元匯率","USD/TWD "+esc(state.fx),
+      '<p class="note">外幣帳戶與美股／海外債換算淨資產時使用（個別帳戶／部位可另填匯率覆蓋）。</p>'
+      + '<label>USD/TWD</label><input id="set-fx" type="number" step="0.01" value="'+esc(state.fx)+'">'
+      + '<div class="btns"><button class="primary" onclick="saveFx()">儲存匯率</button></div>')
+    + sectionHTML("settings-export-import","匯出與匯入","CSV／XLSX／XML／JSON",
+      '<p class="note">資料只存在這台裝置的瀏覽器。換手機、換瀏覽器或清除瀏覽資料前，務必先匯出 JSON 完整備份；匯入 JSON 備份會覆蓋目前全部資料。</p>'
+      + '<div class="menu-row">'+exportMenu+importMenu+'</div>')
+    + sectionHTML("settings-trash","回收桶",(state.trash?state.trash.length:0)+" 件・刪除後可還原",trashListHTML())
+    + sectionHTML("settings-danger","危險區","清除全部資料",
+      '<div class="btns"><button class="danger" onclick="clearAll()">清除全部資料</button></div>');
 }
 function saveFx(){ state.fx = num(document.getElementById("set-fx").value)||32; save(); alert("匯率已儲存"); render(); }
 function download(name, content, type){
-  var blob = new Blob([content], {type:type||"text/plain;charset=utf-8"});
+  var blob = content instanceof Blob ? content : new Blob([content], {type:type||"text/plain;charset=utf-8"});
   var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
 }
 function csvCell(v){ v=String(v==null?"":v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
 function toCSV(rows){ return "\ufeff" + rows.map(function(r){return r.map(csvCell).join(",");}).join("\r\n"); }
-function exportCSV(kind){
-  var rows;
+var EXPORT_KINDS = {
+  tx:{label:"收支明細",sheet:"收支明細",item:"transaction",fields:[["date","日期"],["kind","類型"],["category","分類"],["account","帳戶"],["amount","金額"],["description","說明"],["last4","末4碼"],["note","備註"]]},
+  accounts:{label:"帳戶",sheet:"帳戶",item:"account",fields:[["name","名稱"],["type","類別"],["bank","銀行/機構"],["currency","幣別"],["balance","餘額/待繳"],["twd","換算台幣"],["creditLimit","信用額度"],["last4","末4碼"],["included","是否計入"],["note","備註"]]},
+  positions:{label:"投資部位",sheet:"投資部位",item:"position",fields:[["name","名稱"],["symbol","代號"],["group","分組"],["assetClass","股/債"],["qty","數量"],["avgCost","平均成本"],["price","目前價格"],["currency","幣別"],["marketValue","市值(台幣)"],["cost","成本(台幣)"],["pnl","未實現損益"]]},
+  bills:{label:"帳單",sheet:"帳單",item:"bill",fields:[["name","名稱"],["amount","應繳金額"],["dueDate","繳款期限"],["account","連結帳戶"],["status","狀態"],["note","備註"]]}
+};
+function exportData(kind){
+  var rows=[];
   if(kind==="tx"){
-    rows=[["日期","類型","分類","帳戶","金額","說明","末4碼","備註"]];
     state.transactions.slice().sort(function(a,b){return a.date<b.date?-1:1;}).forEach(function(t){
-      rows.push([t.date,KIND_LABEL[t.kind],t.category,accName(t.accountId),t.amount,t.description||"",t.last4||"",t.note||""]);
+      rows.push([t.date,KIND_LABEL[t.kind]||t.kind,t.category,accName(t.accountId),num(t.amount),t.description||"",t.last4||"",t.note||""]);
     });
   }else if(kind==="accounts"){
-    rows=[["名稱","類別","銀行/機構","幣別","餘額/待繳","換算台幣","信用額度","末4碼","是否計入","備註"]];
     state.accounts.forEach(function(a){
-      rows.push([a.name,ACCOUNT_TYPES[a.type],a.bank||"",a.currency||"TWD",a.balance,Math.round(accTWD(a)),a.creditLimit||"",a.last4||"",
-        isExcluded(a)?"不計入（代管）":"計入", a.note||""]);
+      rows.push([a.name,ACCOUNT_TYPES[a.type]||a.type,a.bank||"",a.currency||"TWD",num(a.balance),Math.round(accTWD(a)),
+        a.creditLimit?num(a.creditLimit):"",a.last4||"",isExcluded(a)?"不計入（代管）":"計入",a.note||""]);
     });
-    var t=totals(); rows.push(["總資產","","","","",Math.round(t.assets),"","","計入",""]);
+    var t=totals();
+    rows.push(["總資產","","","","",Math.round(t.assets),"","","計入",""]);
     rows.push(["總負債","","","","",Math.round(t.liabilities),"","","計入",""]);
     rows.push(["淨資產","","","","",Math.round(t.net),"","","計入",""]);
     rows.push(["代管資產（不計入）合計","","","","",Math.round(t.custodied),"","","不計入","不計入總資產／淨資產"]);
   }else if(kind==="positions"){
-    rows=[["名稱","代號","分組","股/債","數量","平均成本","目前價格","幣別","市值(台幣)","成本(台幣)","未實現損益"]];
     state.positions.forEach(function(p){
-      rows.push([p.name,p.symbol||"",POSITION_GROUPS[p.group],isBond(p)?"債券":"股票",p.qty,p.avgCost,p.price,p.currency||"TWD",
+      rows.push([p.name,p.symbol||"",POSITION_GROUPS[p.group]||p.group,isBond(p)?"債券":"股票",num(p.qty),num(p.avgCost),num(p.price),p.currency||"TWD",
         Math.round(posMV(p)),Math.round(posCost(p)),Math.round(posMV(p)-posCost(p))]);
     });
   }else{
-    rows=[["名稱","應繳金額","繳款期限","連結帳戶","狀態","備註"]];
     state.bills.forEach(function(b){
-      rows.push([b.name,b.amount,b.dueDate,b.accountId?accName(b.accountId):"",b.paid?"已繳":"待繳",b.note||""]);
+      rows.push([b.name,num(b.amount),b.dueDate,b.accountId?accName(b.accountId):"",b.paid?"已繳":"待繳",b.note||""]);
     });
   }
-  download("記帳本-"+kind+"-"+todayStr()+".csv", toCSV(rows), "text/csv;charset=utf-8");
+  return {def:EXPORT_KINDS[kind],rows:rows};
+}
+function xmlEscape(v){ return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
+function buildXML(kind){
+  var d=exportData(kind), def=d.def;
+  var out='<?xml version="1.0" encoding="UTF-8"?>\n<accountingBook exportType="'+kind+'" exportedAt="'+todayStr()+'">\n';
+  d.rows.forEach(function(r){
+    out+="  <"+def.item+">\n";
+    def.fields.forEach(function(f,i){ out+="    <"+f[0]+">"+xmlEscape(r[i])+"</"+f[0]+">\n"; });
+    out+="  </"+def.item+">\n";
+  });
+  return out+"</accountingBook>\n";
+}
+/* Minimal XLSX (OOXML) writer: stored-zip, no external dependencies. Amounts stay numeric. */
+var CRC_TABLE=null;
+function crc32(bytes){
+  if(!CRC_TABLE){ CRC_TABLE=[]; for(var n=0;n<256;n++){ var c=n; for(var k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); CRC_TABLE[n]=c>>>0; } }
+  var crc=0xFFFFFFFF;
+  for(var i=0;i<bytes.length;i++) crc=CRC_TABLE[(crc^bytes[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){
+  var enc=new TextEncoder(), chunks=[], central=[], offset=0;
+  function u16(v){ return [v&255,(v>>>8)&255]; }
+  function u32(v){ return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]; }
+  files.forEach(function(f){
+    var name=enc.encode(f.name), data=f.data, crc=crc32(data);
+    var local=new Uint8Array([].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),
+      u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0)));
+    chunks.push(local,name,data);
+    var cen=new Uint8Array([].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),
+      u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset)));
+    central.push(cen,name);
+    offset+=local.length+name.length+data.length;
+  });
+  var centralSize=central.reduce(function(s,c){return s+c.length;},0);
+  var end=new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(centralSize),u32(offset),u16(0)));
+  var total=offset+centralSize+end.length, out=new Uint8Array(total), pos=0;
+  chunks.concat(central,[end]).forEach(function(c){ out.set(c,pos); pos+=c.length; });
+  return out;
+}
+function colName(i){ var s=""; i++; while(i>0){ var m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+function buildXLSX(kind){
+  var d=exportData(kind), def=d.def, enc=new TextEncoder();
+  var headers=def.fields.map(function(f){return f[1];});
+  var all=[headers].concat(d.rows);
+  var sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    +'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'
+    +headers.map(function(h,i){ return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.max(12,Math.min(30,h.length*2+8))+'" customWidth="1"/>'; }).join("")
+    +'</cols><sheetData>';
+  all.forEach(function(r,ri){
+    sheet+='<row r="'+(ri+1)+'">';
+    r.forEach(function(v,ci){
+      var ref=colName(ci)+(ri+1);
+      if(typeof v==="number" && isFinite(v)) sheet+='<c r="'+ref+'"><v>'+v+'</v></c>';
+      else if(v!=="" && v!=null) sheet+='<c r="'+ref+'"'+(ri===0?' s="1"':'')+' t="inlineStr"><is><t xml:space="preserve">'+xmlEscape(v)+'</t></is></c>';
+    });
+    sheet+='</row>';
+  });
+  sheet+='</sheetData><autoFilter ref="A1:'+colName(headers.length-1)+all.length+'"/></worksheet>';
+  var files=[
+    {name:"[Content_Types].xml",data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>')},
+    {name:"_rels/.rels",data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')},
+    {name:"xl/workbook.xml",data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+xmlEscape(def.sheet)+'" sheetId="1" r:id="rId1"/></sheets></workbook>')},
+    {name:"xl/_rels/workbook.xml.rels",data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>')},
+    {name:"xl/styles.xml",data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>')},
+    {name:"xl/worksheets/sheet1.xml",data:enc.encode(sheet)}
+  ];
+  return zipStore(files);
+}
+function closeMenus(){
+  if(typeof document==="undefined") return;
+  Array.prototype.forEach.call(document.querySelectorAll("details.menu[open]"),function(m){m.removeAttribute("open");});
+}
+function exportFile(format,kind){
+  var d=exportData(kind), def=d.def;
+  var base="記帳本-"+def.label+"-"+todayStr();
+  if(format==="csv"){
+    download(base+".csv",toCSV([def.fields.map(function(f){return f[1];})].concat(d.rows)),"text/csv;charset=utf-8");
+  }else if(format==="xml"){
+    download(base+".xml",buildXML(kind),"application/xml;charset=utf-8");
+  }else if(format==="xlsx"){
+    download(base+".xlsx",buildXLSX(kind),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  }
+  closeMenus();
+}
+function exportCSV(kind){ exportFile("csv",kind); }
+/* ===== 匯入收支明細（CSV / XLSX / XML） ===== */
+function parseCSV(text){
+  text=String(text||"").replace(/^\ufeff/,"");
+  var rows=[],row=[],cell="",quoted=false,i,c;
+  for(i=0;i<text.length;i++){
+    c=text[i];
+    if(quoted){
+      if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else quoted=false; }
+      else cell+=c;
+    }else if(c==='"') quoted=true;
+    else if(c===","){ row.push(cell); cell=""; }
+    else if(c==="\n"||c==="\r"){
+      if(c==="\r"&&text[i+1]==="\n") i++;
+      row.push(cell); cell=""; rows.push(row); row=[];
+    }else cell+=c;
+  }
+  if(cell!==""||row.length){ row.push(cell); rows.push(row); }
+  return rows.filter(function(r){return r.some(function(v){return String(v).trim()!=="";});});
+}
+function normalizeImportDate(v){
+  if(typeof v==="number" && v>20000 && v<80000){ /* Excel serial */
+    var d=new Date(Date.UTC(1899,11,30)+Math.round(v)*86400000);
+    return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate());
+  }
+  var s=String(v||"").trim().replace(/\//g,"-");
+  var m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m) return m[1]+"-"+pad(+m[2])+"-"+pad(+m[3]);
+  if(/^\d+$/.test(s)) return normalizeImportDate(parseFloat(s));
+  return "";
+}
+function normalizeTxRecord(o){
+  var kindMap={"收入":"income","支出":"expense","移轉":"transfer","income":"income","expense":"expense","transfer":"transfer"};
+  var kind=kindMap[String(o.kind||"").trim()]||"expense";
+  var amount=Math.abs(Math.round(num(String(o.amount==null?"":o.amount).replace(/,/g,""))));
+  var last4=String(o.last4==null?"":o.last4).trim();
+  if(/^\d+$/.test(last4)) last4=("0000"+last4).slice(-4);
+  return {date:normalizeImportDate(o.date),kind:kind,category:String(o.category||"其他").trim()||"其他",
+    account:String(o.account||"").trim(),amount:amount,description:String(o.description||"").trim(),
+    last4:last4,note:String(o.note||"").trim()};
+}
+function rowsToTxRecords(rows){
+  if(!rows.length) return [];
+  var aliases={date:["日期","date"],kind:["類型","kind","type"],category:["分類","category"],account:["帳戶","account"],
+    amount:["金額","amount"],description:["說明","description","店家"],last4:["末4碼","last4","卡號末四碼"],note:["備註","note"]};
+  var header=rows[0].map(function(v){return String(v).trim();});
+  var idx={},hasHeader=false;
+  Object.keys(aliases).forEach(function(k){
+    idx[k]=-1;
+    aliases[k].forEach(function(a){ var i=header.indexOf(a); if(i>=0){idx[k]=i;hasHeader=true;} });
+  });
+  if(!hasHeader) idx={date:0,kind:1,category:2,account:3,amount:4,description:5,last4:6,note:7};
+  return rows.slice(hasHeader?1:0).map(function(r){
+    var o={}; Object.keys(idx).forEach(function(k){ o[k]=idx[k]>=0?r[idx[k]]:""; });
+    return normalizeTxRecord(o);
+  }).filter(function(r){return r.date && r.amount>0;});
+}
+function importTxRecords(records,sourceLabel){
+  if(!records.length){ alert("檔案裡沒有可匯入的收支明細（需要日期與金額）。"); return; }
+  if(!confirm("將從 "+sourceLabel+" 匯入 "+records.length+" 筆收支明細。\n完全重複的列會自動略過；找不到的帳戶會自動建立（餘額 0）；不會調整現有帳戶餘額。確定匯入嗎？")) return;
+  var seen={},created=0,added=0,skipped=0;
+  function keyOf(t){ return [t.date,t.kind,t.category,t.accountId||t.account,t.amount,t.description||"",t.last4||"",t.note||""].join("|"); }
+  state.transactions.forEach(function(t){
+    var copy={date:t.date,kind:t.kind,category:t.category,accountId:accName(t.accountId),amount:t.amount,description:t.description,last4:t.last4,note:t.note};
+    seen[keyOf(copy)]=true;
+  });
+  records.forEach(function(r){
+    var acc=null;
+    state.accounts.forEach(function(a){ if(a.name===r.account) acc=a; });
+    if(!acc){
+      acc={id:uid(),name:r.account||"匯入帳戶",type:r.last4?"credit":"other_asset",bank:"",currency:"TWD",
+        balance:0,fx:null,creditLimit:null,last4:r.last4||"",excludeFromAssets:false,note:"匯入明細時自動建立"};
+      state.accounts.push(acc); created++;
+    }
+    var rec={id:uid(),date:r.date,kind:r.kind,category:r.category,accountId:acc.id,counterAccountId:null,
+      amount:r.amount,description:r.description,last4:r.last4,note:r.note,applied:false};
+    var k=keyOf({date:rec.date,kind:rec.kind,category:rec.category,accountId:acc.name,amount:rec.amount,description:rec.description,last4:rec.last4,note:rec.note});
+    if(seen[k]){ skipped++; return; }
+    seen[k]=true;
+    if(state.categories[rec.kind].indexOf(rec.category)<0) state.categories[rec.kind].push(rec.category);
+    state.transactions.push(rec); added++;
+  });
+  save(); render();
+  alert("匯入完成：新增 "+added+" 筆，略過重複 "+skipped+" 筆"+(created?"，自動建立帳戶 "+created+" 個":"")+"。");
+}
+function parseXMLTx(text){
+  var doc=new DOMParser().parseFromString(text,"application/xml");
+  if(doc.querySelector("parsererror")) throw new Error("xml");
+  var items=doc.getElementsByTagName("transaction");
+  var out=[];
+  Array.prototype.forEach.call(items,function(it){
+    function val(tag){ var e=it.getElementsByTagName(tag)[0]; return e?e.textContent:""; }
+    out.push(normalizeTxRecord({date:val("date"),kind:val("kind"),category:val("category"),account:val("account"),
+      amount:val("amount"),description:val("description"),last4:val("last4"),note:val("note")}));
+  });
+  return out.filter(function(r){return r.date&&r.amount>0;});
+}
+function unzipEntries(buffer){
+  var bytes=new Uint8Array(buffer), view=new DataView(buffer);
+  var eocd=-1;
+  for(var i=bytes.length-22;i>=0;i--){ if(view.getUint32(i,true)===0x06054b50){eocd=i;break;} }
+  if(eocd<0) throw new Error("zip");
+  var count=view.getUint16(eocd+10,true), pos=view.getUint32(eocd+16,true), entries={};
+  var jobs=[];
+  for(var n=0;n<count;n++){
+    if(view.getUint32(pos,true)!==0x02014b50) break;
+    var method=view.getUint16(pos+10,true);
+    var compSize=view.getUint32(pos+20,true);
+    var nameLen=view.getUint16(pos+28,true), extraLen=view.getUint16(pos+30,true), commentLen=view.getUint16(pos+32,true);
+    var localOff=view.getUint32(pos+42,true);
+    var name=new TextDecoder().decode(bytes.subarray(pos+46,pos+46+nameLen));
+    var lNameLen=view.getUint16(localOff+26,true), lExtraLen=view.getUint16(localOff+28,true);
+    var dataStart=localOff+30+lNameLen+lExtraLen;
+    var comp=bytes.subarray(dataStart,dataStart+compSize);
+    jobs.push((function(name,method,comp){
+      if(method===0){ entries[name]=comp; return Promise.resolve(); }
+      if(method===8 && typeof DecompressionStream!=="undefined"){
+        var stream=new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return new Response(stream).arrayBuffer().then(function(ab){ entries[name]=new Uint8Array(ab); });
+      }
+      throw new Error("zip-method");
+    })(name,method,comp));
+    pos+=46+nameLen+extraLen+commentLen;
+  }
+  return Promise.all(jobs).then(function(){return entries;});
+}
+function parseXLSX(buffer){
+  return unzipEntries(buffer).then(function(entries){
+    var shared=[];
+    if(entries["xl/sharedStrings.xml"]){
+      var sdoc=new DOMParser().parseFromString(new TextDecoder().decode(entries["xl/sharedStrings.xml"]),"application/xml");
+      Array.prototype.forEach.call(sdoc.getElementsByTagNameNS("*","si"),function(si){
+        shared.push(Array.prototype.map.call(si.getElementsByTagNameNS("*","t"),function(t){return t.textContent;}).join(""));
+      });
+    }
+    var sheetName=Object.keys(entries).filter(function(k){return /^xl\/worksheets\/sheet\d+\.xml$/.test(k);}).sort()[0];
+    if(!sheetName) throw new Error("xlsx");
+    var doc=new DOMParser().parseFromString(new TextDecoder().decode(entries[sheetName]),"application/xml");
+    var rows=[];
+    Array.prototype.forEach.call(doc.getElementsByTagNameNS("*","row"),function(rowEl){
+      var row=[];
+      Array.prototype.forEach.call(rowEl.getElementsByTagNameNS("*","c"),function(c){
+        var ref=c.getAttribute("r")||"", letters=(ref.match(/^[A-Z]+/)||[""])[0], col=0;
+        for(var i=0;i<letters.length;i++) col=col*26+(letters.charCodeAt(i)-64);
+        col=Math.max(0,col-1);
+        var t=c.getAttribute("t"), vEl=c.getElementsByTagNameNS("*","v")[0];
+        var val="";
+        if(t==="inlineStr") val=Array.prototype.map.call(c.getElementsByTagNameNS("*","t"),function(x){return x.textContent;}).join("");
+        else if(vEl) val=(t==="s")?(shared[parseInt(vEl.textContent,10)]||""):vEl.textContent;
+        if(t!=="s" && t!=="inlineStr" && val!=="" && !isNaN(parseFloat(val))) val=parseFloat(val);
+        row[col]=val;
+      });
+      rows.push(row);
+    });
+    return rowsToTxRecords(rows);
+  });
+}
+function importTxFile(input,format){
+  var file=input.files[0]; if(!file) return;
+  var done=function(records){ importTxRecords(records,format.toUpperCase()); input.value=""; };
+  var fail=function(){ alert("檔案格式不正確，無法匯入。請確認是本程式匯出的 "+format.toUpperCase()+" 收支明細。"); input.value=""; };
+  if(format==="xlsx"){
+    file.arrayBuffer().then(parseXLSX).then(done).catch(fail);
+  }else{
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{ done(format==="xml"?parseXMLTx(reader.result):rowsToTxRecords(parseCSV(reader.result))); }
+      catch(e){ fail(); }
+    };
+    reader.onerror=fail;
+    reader.readAsText(file);
+  }
 }
 function exportJSON(){
   download("記帳本備份-"+todayStr()+".json", JSON.stringify(state,null,2), "application/json");
@@ -715,6 +1219,7 @@ function importJSON(input){
       if(!confirm("匯入將覆蓋目前全部資料，確定要匯入嗎？")) return;
       var d=defaultState();
       for(var k in d){ if(s[k]===undefined) s[k]=d[k]; }
+      if(!Array.isArray(s.trash)) s.trash=[];
       state=s; save(); go("overview"); alert("匯入完成");
     }catch(e){ alert("檔案格式不正確，無法匯入。"); }
   };
@@ -739,6 +1244,8 @@ function optionsHTML(map, selected){
 }
 function accountOptionsHTML(selected, includeNone){
   var html = includeNone ? '<option value="">（無）</option>' : "";
+  if(selected && !findById(state.accounts,selected))
+    html += '<option value="'+esc(selected)+'" selected>（已刪除帳戶）</option>';
   return html + state.accounts.map(function(a){
     return '<option value="'+a.id+'"'+(a.id===selected?" selected":"")+'>'+esc(a.name)+'（'+ACCOUNT_TYPES[a.type]+'）</option>';
   }).join("");
@@ -779,29 +1286,24 @@ function saveAccount(ev,id){
   else { data.id=uid(); state.accounts.push(data); }
   save(); closeModal(); render(); return false;
 }
-function deleteAccount(id){
-  var n=state.transactions.filter(function(t){return t.accountId===id;}).length;
-  if(!confirm("確定刪除這個帳戶？"+(n?"它有 "+n+" 筆明細，明細會保留但顯示為已刪除帳戶。":""))) return;
-  state.accounts=state.accounts.filter(function(a){return a.id!==id;});
-  detailAccountId=null; save(); closeModal(); render();
-}
+function deleteAccount(id){ deleteItem("account",id); }
 /* ===== 明細 CRUD（含餘額同步） ===== */
 function adjustBalance(tx, dir){
   if(!tx.applied) return;
   function apply(accId, deltaSign){
-    var acc=findById(state.accounts,accId); if(!acc) return;
+    var acc=findAccountAnywhere(accId); if(!acc) return;
     var amt = num(tx.amount)/accFx(acc);
     acc.balance = num(acc.balance) + deltaSign*amt*dir;
     acc.balance = acc.currency==="USD" ? Math.round(acc.balance*100)/100 : Math.round(acc.balance);
   }
-  var acc=findById(state.accounts,tx.accountId);
+  var acc=findAccountAnywhere(tx.accountId);
   var isLiab = acc && LIABILITY_TYPES[acc.type];
   if(tx.kind==="income") apply(tx.accountId, isLiab?-1:1);
   else if(tx.kind==="expense") apply(tx.accountId, isLiab?1:-1);
   else { // transfer：來源帳戶出、對方帳戶入（信用卡入＝待繳減少）
     apply(tx.accountId, isLiab?1:-1);
     if(tx.counterAccountId){
-      var c=findById(state.accounts,tx.counterAccountId);
+      var c=findAccountAnywhere(tx.counterAccountId);
       apply(tx.counterAccountId, (c&&LIABILITY_TYPES[c.type])?-1:1);
     }
   }
@@ -898,13 +1400,7 @@ function saveTx(ev){
   }
   save(); closeModal(); render(); return false;
 }
-function deleteTx(id){
-  if(!confirm("確定刪除這筆明細？")) return;
-  var t=findById(state.transactions,id);
-  if(t) adjustBalance(t,-1);
-  state.transactions=state.transactions.filter(function(x){return x.id!==id;});
-  save(); closeModal(); render();
-}
+function deleteTx(id){ deleteItem("transaction",id); }
 /* ===== 投資部位 CRUD ===== */
 function editPosition(id){
   var p = id ? findById(state.positions,id) : null;
@@ -941,11 +1437,7 @@ function savePosition(ev,id){
   else { data.id=uid(); state.positions.push(data); }
   save(); closeModal(); render(); return false;
 }
-function deletePosition(id){
-  if(!confirm("確定刪除這個部位？")) return;
-  state.positions=state.positions.filter(function(p){return p.id!==id;});
-  save(); closeModal(); render();
-}
+function deletePosition(id){ deleteItem("position",id); }
 /* ===== 帳單 CRUD ===== */
 function editBill(id){
   var b = id ? findById(state.bills,id) : null;
@@ -975,12 +1467,17 @@ function saveBill(ev,id){
   else { data.id=uid(); if(paid) data.paidDate=todayStr(); state.bills.push(data); }
   save(); closeModal(); render(); return false;
 }
-function deleteBill(id){
-  if(!confirm("確定刪除這張帳單？")) return;
-  state.bills=state.bills.filter(function(b){return b.id!==id;});
-  detailBillId=null; save(); closeModal(); render();
-}
+function deleteBill(id){ deleteItem("bill",id); }
 /* ===== 啟動 ===== */
+document.addEventListener("click",function(e){
+  if(!e.target.closest || !e.target.closest("details.menu")) closeMenus();
+});
+document.addEventListener("pointerdown",onPointerDown);
+document.addEventListener("pointermove",onPointerMove);
+document.addEventListener("pointerup",cancelLongPress);
+document.addEventListener("pointercancel",cancelLongPress);
+document.addEventListener("contextmenu",onContextMenu);
+document.addEventListener("click",onClickCapture,true);
 render();
 </script>
 </body>
