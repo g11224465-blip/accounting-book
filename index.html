@@ -96,7 +96,7 @@ details.menu .menu-panel{position:static;margin-top:8px;width:min(430px,88vw);ba
 <body>
 <header>
   <h1>個人記帳本</h1>
-  <div class="sub">免登入本機版：資料只存在這台裝置的瀏覽器裡，不用註冊、不用 AI。換裝置或清除瀏覽器資料前，請先到「設定」匯出備份。</div>
+  <div class="sub">免登入本機版：資料存在這台裝置的瀏覽器裡，不用註冊、不用 AI；也可到「設定」開啟 Google 雲端自動備份，備份到你自己的 Google Drive。</div>
 </header>
 <main id="app"></main>
 <nav class="tabs" id="tabs"></nav>
@@ -135,7 +135,7 @@ function loadState(){
     return s;
   }catch(e){ return defaultState(); }
 }
-function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ alert("儲存失敗：瀏覽器儲存空間可能已滿，請先匯出備份。"); } }
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ alert("儲存失敗：瀏覽器儲存空間可能已滿，請先匯出備份。"); } if(typeof scheduleAutoBackup==="function") scheduleAutoBackup(); }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function num(v){ var n = parseFloat(v); return isNaN(n)?0:n; }
@@ -396,7 +396,7 @@ function render(){
 function go(v){ view=v; detailAccountId=null; detailBillId=null; render(); }
 function changelogHTML(){
   return '<details class="changelog" open><summary>更動內容（點按收合／展開）</summary><ul>'
-    + '<li>2026-12-23：新增代墊款追蹤頁（未收回清單、對象／用途、天數、部分收回與一鍵銷帳）、餘額校正（差額自動記調整明細；記帳／編輯／刪除／還原自動連動餘額，匯入歷史明細不重算）、資料健檢頁（舊餘額、未歸戶、疑似重複、未分類、信用卡未填末4碼）、投資績效卡（XIRR 並揭露現金流依據、股利殖利率、再平衡買賣金額）、收支進階搜尋（全文、金額／日期區間、帳戶多選、常用篩選儲存）；每頁每個項目新增展開／收合按鈕（收合時仍顯示標題與重點金額），每頁附「全部展開／全部收合」，收合狀態會記住；設定頁匯出／匯入改為下拉式選單，匯出新增 XLSX（Excel，金額為數字）與 XML 格式（收支／帳戶／投資／帳單），匯入新增 CSV／XLSX／XML 收支明細（保留收入・支出・移轉、分類、帳戶與末4碼，自動略過完全重複列），JSON 完整備份維持不變；帳戶、帳單、收支明細、投資部位可長按（桌面右鍵）選擇編輯或刪除，短按維持原行為，刪除後移到回收桶，可立即還原，也可在總覽底部或設定頁的回收桶還原、永久刪除或清空，刪除帳戶後還原會重新連結其明細與帳單。</li>'
+    + '<li>2026-12-23：新增代墊款追蹤頁（未收回清單、對象／用途、天數、部分收回與一鍵銷帳）、餘額校正（差額自動記調整明細；記帳／編輯／刪除／還原自動連動餘額，匯入歷史明細不重算）、資料健檢頁（舊餘額、未歸戶、疑似重複、未分類、信用卡未填末4碼）、投資績效卡（XIRR 並揭露現金流依據、股利殖利率、再平衡買賣金額）、收支進階搜尋（全文、金額／日期區間、帳戶多選、常用篩選儲存）；每頁每個項目新增展開／收合按鈕（收合時仍顯示標題與重點金額），每頁附「全部展開／全部收合」，收合狀態會記住；設定頁匯出／匯入改為下拉式選單，匯出新增 XLSX（Excel，金額為數字）與 XML 格式（收支／帳戶／投資／帳單），匯入新增 CSV／XLSX／XML 收支明細（保留收入・支出・移轉、分類、帳戶與末4碼，自動略過完全重複列），JSON 完整備份維持不變；帳戶、帳單、收支明細、投資部位可長按（桌面右鍵）選擇編輯或刪除，短按維持原行為，刪除後移到回收桶，可立即還原，也可在總覽底部或設定頁的回收桶還原、永久刪除或清空，刪除帳戶後還原會重新連結其明細與帳單；設定頁新增 Google 雲端自動備份（選用）：貼上自己的 Google OAuth Client ID 並連接 Google 帳戶後，資料變更約 30 秒自動備份到自己 Google Drive 的應用程式專用資料夾，可立即備份與從雲端還原（還原前確認），JSON 匯出／匯入維持不變。</li>'
     + '<li>2026-12-22：新增「代管資產（不計入）」——帳戶可勾選「不計入資產／淨資產」（例如家人暫放的定存）並填備註；這類帳戶在總覽另外分組列示，不計入總資產、淨資產、資產配置、月結快照與 CSV 資產總計（CSV 另列代管合計與是否計入欄位）。舊資料未勾選者維持計入。</li>'
     + '<li>2026-12-21：歷史補結月份淨資產改顯示「—（當時未結算）」——事後補結的月份只凍結收入／支出／結餘，資產／負債／淨資產不再誤用結算當下的數字；淨資產走勢圖只畫有真實快照的月份（結算日在該月內或月底後 10 天內）。</li>'
     + '<li>2026-12-21：統計折線圖可縮放與拖曳——月結頁收支圖與淨資產走勢圖支援雙指捏合／滾輪縮放、拖曳平移，附重設按鈕。</li>'
@@ -1229,6 +1229,7 @@ function settingsHTML(){
     + sectionHTML("settings-export-import","匯出與匯入","CSV／XLSX／XML／JSON",
       '<p class="note">資料只存在這台裝置的瀏覽器。換手機、換瀏覽器或清除瀏覽資料前，務必先匯出 JSON 完整備份；匯入 JSON 備份會覆蓋目前全部資料。</p>'
       + '<div class="menu-row">'+exportMenu+importMenu+'</div>')
+    + googleBackupHTML()
     + sectionHTML("settings-trash","回收桶",(state.trash?state.trash.length:0)+" 件・刪除後可還原",trashListHTML())
     + sectionHTML("settings-danger","危險區","清除全部資料",
       '<div class="btns"><button class="danger" onclick="clearAll()">清除全部資料</button></div>');
@@ -1534,6 +1535,354 @@ function importTxFile(input,format){
     reader.readAsText(file);
   }
 }
+
+/* ===== Google 雲端自動備份（選用，drive.appdata） ===== */
+var GDRIVE_KEY = "personal-accounting-gdrive-v1";
+var GDRIVE_FILE_NAME = "personal-accounting-backup.json";
+var GDRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+var gdriveSettings = loadGDriveSettings();
+var gAccessToken = null, gTokenExpiresAt = 0, gTokenClient = null;
+var gBackupTimer = null, gBackupInFlight = false, gBackupQueued = false;
+var gSuppressAutoBackup = false, gGisPromise = null;
+function loadGDriveSettings(){
+  var d = {clientId:"", autoBackup:false, lastBackupAt:"", lastStatus:"", needsReconnect:false, fileId:""};
+  try{
+    var s = JSON.parse(localStorage.getItem(GDRIVE_KEY) || "{}");
+    for(var k in d){ if(s[k]!==undefined) d[k]=s[k]; }
+  }catch(e){}
+  return d;
+}
+function saveGDriveSettings(){ try{ localStorage.setItem(GDRIVE_KEY, JSON.stringify(gdriveSettings)); }catch(e){} }
+function gdriveConnected(){ return !!gAccessToken && Date.now() < gTokenExpiresAt; }
+function fmtDateTime(iso){
+  if(!iso) return "尚無";
+  var d = new Date(iso);
+  return isNaN(d.getTime()) ? iso : d.toLocaleString("zh-TW",{hour12:false});
+}
+function gdriveSummary(){
+  if(!gdriveSettings.clientId) return "尚未設定";
+  if(gdriveSettings.needsReconnect) return "需要重新連接";
+  if(gdriveConnected()) return gdriveSettings.autoBackup ? "自動備份開啟・已連接" : "已連接";
+  return gdriveSettings.autoBackup ? "自動備份開啟・尚未連接" : "尚未連接";
+}
+function setGDriveStatus(msg){
+  gdriveSettings.lastStatus = msg; saveGDriveSettings(); updateGDriveUI();
+}
+function updateGDriveUI(){
+  var st = document.getElementById("gdrive-status");
+  if(st) st.textContent = "狀態：" + (gdriveSettings.lastStatus || "尚未備份");
+  var last = document.getElementById("gdrive-last");
+  if(last) last.textContent = "上次備份：" + fmtDateTime(gdriveSettings.lastBackupAt);
+  var btn = document.getElementById("gdrive-connect-btn");
+  if(btn) btn.textContent = gdriveConnected() ? "已連接 Google 帳戶"
+    : (gdriveSettings.needsReconnect ? "重新連接 Google 帳戶" : "連接 Google 帳戶");
+}
+function googleBackupHTML(){
+  var s = gdriveSettings;
+  var origin = (window.location && location.origin && location.origin!=="null")
+    ? location.origin : "（用本機檔案開啟時無法使用，請用網站網址開啟）";
+  return sectionHTML("settings-gdrive","Google 雲端自動備份",gdriveSummary(),
+    '<p class="note">備份會存到<strong>你自己的 Google Drive 應用程式專用資料夾</strong>（appDataFolder，在 Drive 介面看不到、只有這個記帳本能讀寫），不會傳給網站作者。Client ID 不是密碼／密鑰，可以貼在這裡；Google 存取權杖只留在本次瀏覽分頁，不會存進 localStorage，重新整理頁面後需要再連接一次。</p>'
+    + '<label>Google OAuth Client ID（一次性設定，完整教學見 README）</label>'
+    + '<input id="gdrive-client-id" value="'+esc(s.clientId)+'" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false">'
+    + '<p class="note">建立 Client ID 時，「已授權的 JavaScript 來源」要填這個網站的來源：<code>'+esc(origin)+'</code></p>'
+    + '<div class="btns"><button onclick="saveGDriveClientId()">儲存 Client ID</button>'
+    + '<button class="primary" id="gdrive-connect-btn" onclick="connectGoogleDrive()">'
+    + (gdriveConnected() ? "已連接 Google 帳戶" : (s.needsReconnect ? "重新連接 Google 帳戶" : "連接 Google 帳戶")) + '</button>'
+    + '<button onclick="disconnectGoogleDrive()">中斷連接</button></div>'
+    + '<label class="check"><input type="checkbox" id="gdrive-auto"'+(s.autoBackup?" checked":"")
+    + ' onchange="toggleGDriveAuto(this.checked)">開啟自動備份（資料變更後約 30 秒自動備份；開啟 App 時若上次備份超過 24 小時且已連接，也會自動備份）</label>'
+    + '<div class="btns"><button onclick="manualGDriveBackup()">立即備份</button>'
+    + '<button onclick="restoreFromGoogleDrive()">從雲端還原</button></div>'
+    + '<p class="note" id="gdrive-last">上次備份：'+esc(fmtDateTime(s.lastBackupAt))+'</p>'
+    + '<p class="note" id="gdrive-status">狀態：'+esc(s.lastStatus || "尚未備份")+'</p>'
+    + '<p class="note">從雲端還原會覆蓋目前全部資料，還原前會顯示雲端備份時間與筆數並再次確認。原本的 JSON 匯出／匯入維持不變，建議仍偶爾存一份備份到自己手邊。</p>');
+}
+function validGDriveClientId(id){ return /^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/.test(id); }
+function saveGDriveClientId(){
+  var id = field("gdrive-client-id").trim();
+  if(id && !validGDriveClientId(id)){
+    alert("Client ID 格式看起來不對，應該長得像 xxxx.apps.googleusercontent.com，請確認有沒有複製完整。");
+    return false;
+  }
+  if(id !== gdriveSettings.clientId){
+    gAccessToken = null; gTokenExpiresAt = 0; gTokenClient = null; gdriveSettings.fileId = "";
+  }
+  gdriveSettings.clientId = id; gdriveSettings.needsReconnect = false;
+  setGDriveStatus(id ? "Client ID 已儲存，請連接 Google 帳戶" : "Client ID 已清除");
+  return true;
+}
+function ensureGDriveClientId(){
+  var input = document.getElementById("gdrive-client-id");
+  if(input && input.value.trim() !== gdriveSettings.clientId){
+    if(!saveGDriveClientId()) return false;
+  }
+  if(!gdriveSettings.clientId){
+    alert("請先貼上 Google OAuth Client ID（設定教學見 README），再連接 Google 帳戶。");
+    return false;
+  }
+  return true;
+}
+function loadGis(){
+  if(window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  if(gGisPromise) return gGisPromise;
+  gGisPromise = new Promise(function(resolve, reject){
+    var sc = document.createElement("script");
+    sc.src = "https://accounts.google.com/gsi/client";
+    sc.async = true; sc.defer = true;
+    sc.onload = function(){ resolve(); };
+    sc.onerror = function(){ gGisPromise = null; reject(new Error("無法載入 Google 登入元件，請檢查網路後再試")); };
+    document.head.appendChild(sc);
+  });
+  return gGisPromise;
+}
+function connectGoogleDrive(){
+  if(!ensureGDriveClientId()) return Promise.resolve(false);
+  setGDriveStatus("連接 Google 帳戶中…");
+  return loadGis().then(function(){
+    return new Promise(function(resolve){
+      gTokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: gdriveSettings.clientId,
+        scope: GDRIVE_SCOPE,
+        callback: function(resp){
+          if(resp && resp.access_token){
+            gAccessToken = resp.access_token;
+            gTokenExpiresAt = Date.now() + Math.max(60, (resp.expires_in || 3600) - 60) * 1000;
+            gdriveSettings.needsReconnect = false;
+            setGDriveStatus("已連接 Google 帳戶");
+            resolve(true);
+          }else{
+            setGDriveStatus("連接失敗：" + ((resp && (resp.error_description || resp.error)) || "未取得授權"));
+            resolve(false);
+          }
+        },
+        error_callback: function(err){
+          setGDriveStatus("連接取消或失敗" + (err && err.type ? "（"+err.type+"）" : ""));
+          resolve(false);
+        }
+      });
+      try{ gTokenClient.requestAccessToken({prompt:""}); }
+      catch(e){ setGDriveStatus("連接失敗：" + e.message); resolve(false); }
+    });
+  }).catch(function(e){
+    setGDriveStatus("連接失敗：" + e.message);
+    return false;
+  });
+}
+function disconnectGoogleDrive(){
+  if(gAccessToken && window.google && google.accounts && google.accounts.oauth2 && google.accounts.oauth2.revoke){
+    try{ google.accounts.oauth2.revoke(gAccessToken, function(){}); }catch(e){}
+  }
+  gAccessToken = null; gTokenExpiresAt = 0;
+  if(gBackupTimer){ clearTimeout(gBackupTimer); gBackupTimer = null; }
+  setGDriveStatus("已中斷 Google 連接（雲端備份還在，需要時重新連接即可還原）");
+}
+function toggleGDriveAuto(on){
+  gdriveSettings.autoBackup = !!on; saveGDriveSettings();
+  if(!on){
+    if(gBackupTimer){ clearTimeout(gBackupTimer); gBackupTimer = null; }
+    setGDriveStatus("自動備份已關閉");
+    return;
+  }
+  if(!ensureGDriveClientId()){
+    gdriveSettings.autoBackup = false; saveGDriveSettings();
+    var cb = document.getElementById("gdrive-auto"); if(cb) cb.checked = false;
+    return;
+  }
+  setGDriveStatus("自動備份已開啟");
+  if(gdriveConnected()) backupToGoogleDrive(false);
+  else connectGoogleDrive().then(function(ok){ if(ok) backupToGoogleDrive(false); });
+}
+function scheduleAutoBackup(){
+  if(gSuppressAutoBackup || !gdriveSettings.autoBackup || !gdriveSettings.clientId) return;
+  if(gBackupTimer) clearTimeout(gBackupTimer);
+  gBackupTimer = setTimeout(function(){
+    gBackupTimer = null;
+    if(!gdriveConnected()){
+      gdriveSettings.needsReconnect = true;
+      setGDriveStatus("資料已變更，但 Google 連接已失效，請到「設定」重新連接後按「立即備份」");
+      return;
+    }
+    backupToGoogleDrive(false);
+  }, 30000);
+}
+function initGoogleBackupOnOpen(){
+  if(!gdriveSettings.autoBackup || !gdriveSettings.clientId) return;
+  var last = Date.parse(gdriveSettings.lastBackupAt || "");
+  if(last && Date.now() - last < 24*60*60*1000) return;
+  if(gdriveConnected()){ backupToGoogleDrive(false); return; }
+  gdriveSettings.needsReconnect = true;
+  setGDriveStatus("上次雲端備份已超過 24 小時，請到「設定」連接 Google 帳戶後備份");
+}
+function gdriveBackupPayload(){
+  return JSON.stringify({
+    app: "personal-accounting", backupVersion: 1, exportedAt: new Date().toISOString(),
+    counts: {accounts: state.accounts.length, transactions: state.transactions.length,
+      positions: state.positions.length, bills: state.bills.length},
+    data: state
+  }, null, 2);
+}
+function driveFetch(url, options){
+  options = options || {};
+  options.headers = options.headers || {};
+  options.headers["Authorization"] = "Bearer " + gAccessToken;
+  return fetch(url, options).then(function(resp){
+    if(resp.status === 401){
+      var e = new Error("Google 授權已過期"); e.status = 401; throw e;
+    }
+    if(!resp.ok){
+      return resp.text().then(function(t){
+        var e = new Error("Google Drive 回應 " + resp.status + (t ? "：" + t.slice(0,200) : ""));
+        e.status = resp.status; throw e;
+      });
+    }
+    return resp;
+  });
+}
+function findGDriveBackupFile(){
+  var q = encodeURIComponent("name = '" + GDRIVE_FILE_NAME + "' and trashed = false");
+  var url = "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=10"
+    + "&fields=" + encodeURIComponent("files(id,name,modifiedTime,size)") + "&q=" + q;
+  return driveFetch(url).then(function(r){ return r.json(); }).then(function(j){
+    return (j.files && j.files[0]) || null;
+  });
+}
+function uploadGDriveBackup(existing){
+  var payload = gdriveBackupPayload();
+  if(existing && existing.id){
+    return driveFetch("https://www.googleapis.com/upload/drive/v3/files/" + encodeURIComponent(existing.id)
+      + "?uploadType=media&fields=" + encodeURIComponent("id,name,modifiedTime"),
+      {method:"PATCH", headers:{"Content-Type":"application/json"}, body:payload})
+      .then(function(r){ return r.json(); });
+  }
+  var boundary = "acct-backup-" + Date.now().toString(36);
+  var body = "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"
+    + JSON.stringify({name:GDRIVE_FILE_NAME, parents:["appDataFolder"], mimeType:"application/json"})
+    + "\r\n--" + boundary + "\r\nContent-Type: application/json\r\n\r\n"
+    + payload + "\r\n--" + boundary + "--";
+  return driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields="
+    + encodeURIComponent("id,name,modifiedTime"),
+    {method:"POST", headers:{"Content-Type":"multipart/related; boundary=" + boundary}, body:body})
+    .then(function(r){ return r.json(); });
+}
+function backupToGoogleDrive(manual, retried){
+  if(gBackupInFlight){ gBackupQueued = true; return Promise.resolve(false); }
+  if(!gdriveConnected()){
+    if(manual){
+      return connectGoogleDrive().then(function(ok){
+        return ok ? backupToGoogleDrive(true, retried) : false;
+      });
+    }
+    gdriveSettings.needsReconnect = true;
+    setGDriveStatus("尚未連接 Google 帳戶，請到「設定」連接後備份");
+    return Promise.resolve(false);
+  }
+  gBackupInFlight = true;
+  setGDriveStatus("備份到 Google Drive 中…");
+  return findGDriveBackupFile()
+    .then(function(existing){ return uploadGDriveBackup(existing); })
+    .then(function(result){
+      gdriveSettings.fileId = (result && result.id) || gdriveSettings.fileId;
+      gdriveSettings.lastBackupAt = new Date().toISOString();
+      gdriveSettings.needsReconnect = false;
+      setGDriveStatus("備份完成：" + fmtDateTime(gdriveSettings.lastBackupAt));
+      if(manual) alert("已備份到你的 Google Drive。");
+      return true;
+    })
+    .catch(function(err){
+      if(err && err.status === 401){
+        gAccessToken = null; gTokenExpiresAt = 0; gdriveSettings.needsReconnect = true;
+        if(manual && !retried){
+          setGDriveStatus("Google 授權已過期，重新連接中…");
+          gBackupInFlight = false;
+          return connectGoogleDrive().then(function(ok){
+            return ok ? backupToGoogleDrive(true, true) : false;
+          });
+        }
+        setGDriveStatus("Google 授權已過期，請到「設定」重新連接後備份（本機資料不受影響）");
+        return false;
+      }
+      setGDriveStatus("備份失敗：" + (err && err.message ? err.message : err) + "（本機資料不受影響）");
+      if(manual) alert("備份失敗，請看設定頁的狀態說明。");
+      return false;
+    })
+    .then(function(ok){
+      gBackupInFlight = false;
+      if(gBackupQueued){ gBackupQueued = false; scheduleAutoBackup(); }
+      return ok;
+    });
+}
+function manualGDriveBackup(){
+  if(!ensureGDriveClientId()) return Promise.resolve(false);
+  return backupToGoogleDrive(true);
+}
+function restoreFromGoogleDrive(retried){
+  if(!ensureGDriveClientId()) return Promise.resolve(false);
+  if(!gdriveConnected()){
+    return connectGoogleDrive().then(function(ok){
+      return ok ? restoreFromGoogleDrive(retried) : false;
+    });
+  }
+  setGDriveStatus("讀取雲端備份中…");
+  var meta = null;
+  return findGDriveBackupFile()
+    .then(function(file){
+      meta = file;
+      if(!file){
+        setGDriveStatus("雲端尚無備份檔，請先按「立即備份」");
+        alert("你的 Google Drive 裡還沒有這個記帳本的備份。");
+        return null;
+      }
+      return driveFetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(file.id) + "?alt=media")
+        .then(function(r){ return r.text(); });
+    })
+    .then(function(text){
+      if(text === null) return false;
+      var parsed = JSON.parse(text);
+      var data = (parsed && parsed.data) ? parsed.data : parsed;
+      if(!data || !Array.isArray(data.accounts) || !Array.isArray(data.transactions))
+        throw new Error("雲端備份格式不正確");
+      var when = (parsed && parsed.exportedAt) || (meta && meta.modifiedTime) || "";
+      var msg = "雲端備份時間：" + fmtDateTime(when)
+        + "\n帳戶 " + data.accounts.length + " 個、收支明細 " + data.transactions.length + " 筆"
+        + "、投資部位 " + (data.positions ? data.positions.length : 0) + " 個、帳單 " + (data.bills ? data.bills.length : 0) + " 筆"
+        + "\n\n還原將覆蓋目前全部資料，確定要還原嗎？";
+      if(!confirm(msg)){
+        setGDriveStatus("已取消還原");
+        return false;
+      }
+      var d = defaultState();
+      for(var k in d){ if(data[k]===undefined) data[k] = d[k]; }
+      if(!Array.isArray(data.trash)) data.trash = [];
+      if(data.allocTargets===undefined) data.allocTargets = null;
+      gSuppressAutoBackup = true;
+      state = data; save();
+      gSuppressAutoBackup = false;
+      gdriveSettings.lastBackupAt = when || gdriveSettings.lastBackupAt;
+      gdriveSettings.needsReconnect = false;
+      setGDriveStatus("已從雲端還原（備份時間：" + fmtDateTime(when) + "）");
+      go("overview");
+      alert("還原完成。");
+      return true;
+    })
+    .catch(function(err){
+      if(err && err.status === 401){
+        gAccessToken = null; gTokenExpiresAt = 0; gdriveSettings.needsReconnect = true;
+        if(!retried){
+          setGDriveStatus("Google 授權已過期，重新連接中…");
+          return connectGoogleDrive().then(function(ok){
+            return ok ? restoreFromGoogleDrive(true) : false;
+          });
+        }
+        setGDriveStatus("Google 授權已過期，請重新連接後再還原（本機資料不受影響）");
+        return false;
+      }
+      setGDriveStatus("還原失敗：" + (err && err.message ? err.message : err) + "（本機資料不受影響）");
+      alert("還原失敗，請看設定頁的狀態說明。");
+      return false;
+    });
+}
+
 function exportJSON(){
   download("記帳本備份-"+todayStr()+".json", JSON.stringify(state,null,2), "application/json");
 }
@@ -1557,7 +1906,10 @@ function importJSON(input){
 function clearAll(){
   if(!confirm("確定清除全部資料？此動作無法復原，建議先匯出備份。")) return;
   if(!confirm("再次確認：真的要全部清除嗎？")) return;
-  state=defaultState(); save(); go("overview");
+  gSuppressAutoBackup=true; if(gBackupTimer){clearTimeout(gBackupTimer); gBackupTimer=null;}
+  state=defaultState(); save(); gSuppressAutoBackup=false;
+  if(gdriveSettings.clientId) setGDriveStatus("本機資料已清除；雲端備份未被覆寫，需要時可從雲端還原");
+  go("overview");
 }
 /* ===== 表單共用 ===== */
 function openModal(html){
@@ -1827,6 +2179,7 @@ document.addEventListener("pointercancel",cancelLongPress);
 document.addEventListener("contextmenu",onContextMenu);
 document.addEventListener("click",onClickCapture,true);
 render();
+initGoogleBackupOnOpen();
 </script>
 </body>
 </html>
