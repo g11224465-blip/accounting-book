@@ -5,36 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>個人記帳本（免登入本機版）</title>
 <style>
-:root{--bg:#fdf6f3;--card:#fffdfb;--ink:#3d2c35;--muted:#8a7480;--line:#f3dde3;--pink:#f7c8d3;--pinkbg:#fdeef2;--mint:#bfe8d6;--mintbg:#e7f6ef;--accent:#0f7a5c;--red:#d33;--green:#0a8a4a;--amber:#b7791f}
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:linear-gradient(180deg,#fdf1f4 0,#fdf6f3 220px,#f3faf5 100%);color:var(--ink);padding-bottom:92px}
+:root{--bg:#eef4f8;--card:#ffffff;--ink:#16232b;--muted:#54656f;--line:#cfdde6;--pink:#ff6b57;--pinkbg:#ffe9e5;--mint:#2ec4a6;--mintbg:#e0f5f0;--accent:#0d9488;--red:#e5484d;--green:#16a34a;--amber:#d97706}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:92px}
 header{padding:14px 16px 6px}h1{font-size:22px;margin:0}h2{font-size:17px;margin:18px 0 8px}h3{font-size:15px;margin:14px 0 6px}
 .sub{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5}
 main{padding:8px 14px 20px;max-width:860px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:14px;margin:12px 0;box-shadow:0 6px 18px rgba(214,140,160,.14)}
-.hero{background:linear-gradient(135deg,var(--pinkbg),var(--mintbg));border:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:14px;margin:12px 0;box-shadow:0 6px 18px rgba(22,50,70,.08)}
+.hero{background:linear-gradient(135deg,#e0f5f0,#e3f0fb);border:1px solid var(--line)}
 .big{font-size:30px;font-weight:800;margin:4px 0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 @media(max-width:560px){.grid3{grid-template-columns:1fr 1fr}}
-.stat{background:#fff;border:1px solid var(--line);border-radius:20px;padding:12px;box-shadow:0 3px 10px rgba(214,140,160,.10)}
+.stat{background:#fff;border:1px solid var(--line);border-radius:20px;padding:12px;box-shadow:0 3px 10px rgba(22,50,70,.06)}
 .stat .lab{font-size:12px;color:var(--muted)}.stat .val{font-size:19px;font-weight:700;margin-top:2px}
 .pos{color:var(--red)}.neg{color:var(--green)}
-.inc{color:var(--green)}.exp{color:#c0392b}
+.inc{color:var(--green)}.exp{color:var(--red)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:none}.row .main{min-width:0}.row .title{font-weight:600;word-break:break-word}
 .row .meta{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
 .amt{font-weight:700;white-space:nowrap;text-align:right}
-.badge{display:inline-block;background:var(--pink);color:#6d2438;border-radius:999px;padding:1px 8px;font-size:11px;margin-left:6px;vertical-align:1px}
-.badge.mint{background:var(--mint);color:#14532d}.badge.warn{background:#fde8c8;color:#7a4a00}.badge.danger{background:#fbd5d5;color:#8a1f1f}
-button{font:inherit;cursor:pointer;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 16px;box-shadow:0 2px 6px rgba(214,140,160,.12)}
+.badge{display:inline-block;background:var(--pink);color:#fff;font-weight:700;border-radius:999px;padding:1px 8px;font-size:11px;margin-left:6px;vertical-align:1px}
+.badge.mint{background:var(--accent);color:#fff}.badge.warn{background:#f59e0b;color:#fff}.badge.danger{background:var(--red);color:#fff}
+button{font:inherit;cursor:pointer;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 16px;box-shadow:0 2px 6px rgba(22,50,70,.08)}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
-button.pink{background:var(--pink);border-color:var(--pink);font-weight:700}
+button.pink{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:800}
 button.small{padding:4px 10px;font-size:13px}button.danger{color:#b91c1c}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(255,251,248,.96);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(214,140,160,.16);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(22,50,70,.12);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 nav.tabs::-webkit-scrollbar{display:none}
 nav.tabs button{flex:1 0 auto;min-width:64px;border:none;border-radius:0;background:none;box-shadow:none;padding:7px 6px 8px;font-size:12px;color:var(--muted);white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:3px}
-nav.tabs button.active{color:var(--accent);font-weight:800}
-nav.tabs button.active .tab-icon{box-shadow:0 0 0 2px var(--accent) inset,0 3px 8px rgba(15,122,92,.25);transform:scale(1.08)}
+nav.tabs button.active{color:var(--ink);font-weight:800}
+.tab-label{padding:1px 10px;border-radius:999px}
+nav.tabs button.active .tab-label{background:var(--tabc,var(--accent));color:#fff}
+nav.tabs button.active .tab-icon{box-shadow:0 4px 10px rgba(22,50,70,.25);transform:scale(1.18)}
 .tab-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;transition:transform .15s}
 .tab-icon svg{width:19px;height:19px}
 .q-icon{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;margin-bottom:6px}
@@ -43,7 +45,7 @@ input,select,textarea{font:inherit;width:100%;padding:11px 13px;border:1px solid
 label{font-size:13px;color:var(--muted);display:block;margin:10px 0 4px}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 @media(min-width:640px){.filters{grid-template-columns:repeat(4,1fr)}}
-.bar{height:12px;border-radius:999px;background:#e8eeeb;overflow:hidden;display:flex;margin:8px 0}
+.bar{height:12px;border-radius:999px;background:#e2ebf1;overflow:hidden;display:flex;margin:8px 0}
 .bar>div{height:100%}
 .legend{font-size:13px;line-height:1.9}
 .empty{text-align:center;color:var(--muted);padding:28px 12px;line-height:1.8}
@@ -55,7 +57,7 @@ label{font-size:13px;color:var(--muted);display:block;margin:10px 0 4px}
 .catgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
 .catgrid button{padding:11px 2px;font-size:13px;border-radius:16px}
 .catgrid button.active{background:var(--mintbg);border-color:var(--accent);font-weight:800}
-details.changelog{background:#fffdfb;border:1px solid var(--line);border-radius:22px;box-shadow:0 4px 12px rgba(214,140,160,.10);padding:12px 14px;margin:10px 0}
+details.changelog{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 4px 12px rgba(22,50,70,.06);padding:12px 14px;margin:10px 0}
 details.changelog summary{cursor:pointer;font-weight:800}
 details.changelog ul{margin:8px 0 2px;padding-left:20px;line-height:1.9;font-size:14px}
 .note{font-size:13px;color:var(--muted);line-height:1.7}
@@ -69,11 +71,11 @@ svg.chart{width:100%;height:auto;display:block}
 .check input{width:auto}
 .page-tools{display:flex;justify-content:flex-end;gap:8px;margin:10px 0 2px}
 .quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
-.quick-entry{min-width:0;text-align:left;border-radius:22px;padding:13px 11px;background:#fffdfb;box-shadow:0 6px 16px rgba(214,140,160,.14)}
+.quick-entry{min-width:0;text-align:left;border-radius:22px;padding:13px 11px;background:#fff;box-shadow:0 6px 16px rgba(22,50,70,.08)}
 .quick-entry .q-title{font-size:13px;font-weight:800;line-height:1.35}
 .quick-entry .q-val{font-size:17px;font-weight:800;line-height:1.35;margin-top:5px;overflow-wrap:anywhere}
 .quick-entry .q-meta{font-size:11px;color:var(--muted);line-height:1.45;margin-top:3px;overflow-wrap:anywhere}
-.quick-entry.attention{border-color:#f2c94c;background:#fffaf0}
+.quick-entry.attention{border-color:#f59e0b;background:#fffbeb}
 .section{padding:0;overflow:hidden}
 .section.hero{border:1px solid var(--line)}
 .sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
@@ -99,11 +101,11 @@ details.menu .menu-panel{position:static;margin-top:8px;width:min(430px,88vw);ba
 .undo-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:88px;z-index:60;background:#17352b;color:#fff;border-radius:999px;padding:10px 12px 10px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 28px rgba(0,0,0,.28);max-width:92vw;font-size:14px}
 .undo-bar .msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .undo-bar button{flex:0 0 auto;border:none;background:rgba(255,255,255,.16);color:#fff;padding:7px 13px}
-.undo-bar button.undo{background:var(--pink);color:#6d2438;font-weight:800}
+.undo-bar button.undo{background:var(--pink);color:#fff;font-weight:800}
 .checkgrid{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}
 .checkgrid label{display:flex;align-items:center;gap:5px;margin:0;font-size:14px;color:var(--ink)}
 .checkgrid input{width:auto}
-.catbar{height:10px;border-radius:999px;background:#f6e6eb;overflow:hidden;margin-top:6px}
+.catbar{height:10px;border-radius:999px;background:#e2ebf1;overflow:hidden;margin-top:6px}
 .catbar>div{height:100%;border-radius:999px}
 .seg.cat-toggle{max-width:320px}
 .seg.cat-toggle button{box-shadow:none}
@@ -390,18 +392,18 @@ var detailAccountId = null, detailBillId = null;
 var txFilter = {month:thisMonth(), kind:"all", category:"all", q:"", min:"", max:"", dateFrom:"", dateTo:"", accounts:[]};
 var detailMonth = "all", billDetailMonth = null;
 
-/* ===== 粉彩圓形圖示（inline SVG，無 emoji） ===== */
+/* ===== 飽和色塊圓形圖示（inline SVG 白線條，無 emoji） ===== */
 var TAB_ICONS={
-  overview:{bg:"#fde3ea",fg:"#c2517a",path:'<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/>'},
-  accounts:{bg:"#e3f0fd",fg:"#4a7fc2",path:'<rect x="3.5" y="6" width="17" height="13" rx="3.5"/><path d="M3.5 10h17"/><circle cx="16.5" cy="15" r="1.3" fill="currentColor" stroke="none"/>'},
-  bills:{bg:"#fdf0d8",fg:"#b7791f",path:'<path d="M6 3.5h12V21l-2-1.6L14 21l-2-1.6L10 21l-2-1.6L6 21z"/><path d="M9 8h6M9 12h6"/>'},
-  tx:{bg:"#e2f6ec",fg:"#1d8a5f",path:'<path d="M5 8h13"/><path d="M15 4.5 18.5 8 15 11.5"/><path d="M19 16H6"/><path d="M9 12.5 5.5 16 9 19.5"/>'},
-  monthly:{bg:"#efe6fd",fg:"#7a5fc0",path:'<rect x="4" y="5.5" width="16" height="15" rx="3.5"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/><circle cx="8.5" cy="14.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="14.5" r="1.2" fill="currentColor" stroke="none"/>'},
-  invest:{bg:"#e0f7f4",fg:"#14857a",path:'<path d="M4 4v15a1.5 1.5 0 0 0 1.5 1.5H20"/><path d="m6.5 15 4-4.5 3 2.5 4.5-5.5"/><path d="M14.5 7.5H18V11"/>'},
-  advances:{bg:"#fde8dc",fg:"#c26a3d",path:'<circle cx="9" cy="9" r="4.5"/><path d="M9 6.2v5.6M7.4 7.6c.4-.7 2.8-.8 3.2.3.4 1.2-3.2 1-3.2 2.4 0 1.2 2.9 1.1 3.3.2"/><path d="M14.5 15.5c2.8.6 5 2.7 5.5 5.5"/>'},
-  health:{bg:"#e6f7e0",fg:"#4d9132",path:'<path d="M12 20.5S4.5 15.8 4.5 9.8A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 7.5 3.2c0 6-7.5 10.7-7.5 10.7z"/><path d="M7 12h3l1.5-2.5L13.5 13l1-1H17"/>'},
-  settings:{bg:"#ececf4",fg:"#5d5d85",path:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3.8v2.6M12 17.6v2.6M3.8 12h2.6M17.6 12h2.6M6.2 6.2l1.8 1.8M16 16l1.8 1.8M17.8 6.2 16 8M8 16l-1.8 1.8"/>'},
-  search:{bg:"#e3f0fd",fg:"#4a7fc2",path:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>'}
+  overview:{bg:"#0d9488",fg:"#ffffff",path:'<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/>'},
+  accounts:{bg:"#0284c7",fg:"#ffffff",path:'<rect x="3.5" y="6" width="17" height="13" rx="3.5"/><path d="M3.5 10h17"/><circle cx="16.5" cy="15" r="1.3" fill="currentColor" stroke="none"/>'},
+  bills:{bg:"#f4513c",fg:"#ffffff",path:'<path d="M6 3.5h12V21l-2-1.6L14 21l-2-1.6L10 21l-2-1.6L6 21z"/><path d="M9 8h6M9 12h6"/>'},
+  tx:{bg:"#d97706",fg:"#ffffff",path:'<path d="M5 8h13"/><path d="M15 4.5 18.5 8 15 11.5"/><path d="M19 16H6"/><path d="M9 12.5 5.5 16 9 19.5"/>'},
+  monthly:{bg:"#7c3aed",fg:"#ffffff",path:'<rect x="4" y="5.5" width="16" height="15" rx="3.5"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/><circle cx="8.5" cy="14.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="14.5" r="1.2" fill="currentColor" stroke="none"/>'},
+  invest:{bg:"#059669",fg:"#ffffff",path:'<path d="M4 4v15a1.5 1.5 0 0 0 1.5 1.5H20"/><path d="m6.5 15 4-4.5 3 2.5 4.5-5.5"/><path d="M14.5 7.5H18V11"/>'},
+  advances:{bg:"#ea580c",fg:"#ffffff",path:'<circle cx="9" cy="9" r="4.5"/><path d="M9 6.2v5.6M7.4 7.6c.4-.7 2.8-.8 3.2.3.4 1.2-3.2 1-3.2 2.4 0 1.2 2.9 1.1 3.3.2"/><path d="M14.5 15.5c2.8.6 5 2.7 5.5 5.5"/>'},
+  health:{bg:"#db2777",fg:"#ffffff",path:'<path d="M12 20.5S4.5 15.8 4.5 9.8A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 7.5 3.2c0 6-7.5 10.7-7.5 10.7z"/><path d="M7 12h3l1.5-2.5L13.5 13l1-1H17"/>'},
+  settings:{bg:"#475569",fg:"#ffffff",path:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3.8v2.6M12 17.6v2.6M3.8 12h2.6M17.6 12h2.6M6.2 6.2l1.8 1.8M16 16l1.8 1.8M17.8 6.2 16 8M8 16l-1.8 1.8"/>'},
+  search:{bg:"#4f46e5",fg:"#ffffff",path:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>'}
 };
 function iconHTML(name,cls){
   var ic=TAB_ICONS[name]; if(!ic) return "";
@@ -411,7 +413,7 @@ function iconHTML(name,cls){
 var TABS = [["overview","總覽"],["accounts","帳戶"],["bills","帳單"],["tx","收支"],["monthly","月結"],["invest","投資"],["advances","代墊"],["health","健檢"],["settings","設定"]];
 function render(){
   document.getElementById("tabs").innerHTML = TABS.map(function(t){
-    return '<button class="'+(view===t[0]?"active":"")+'" onclick="go(\''+t[0]+'\')">'+iconHTML(t[0],"tab-icon")+'<span>'+t[1]+'</span></button>';
+    return '<button class="'+(view===t[0]?"active":"")+'" style="--tabc:'+(TAB_ICONS[t[0]]?TAB_ICONS[t[0]].bg:"#0d9488")+'" onclick="go(\''+t[0]+'\')">'+iconHTML(t[0],"tab-icon")+'<span class="tab-label">'+t[1]+'</span></button>';
   }).join("");
   var html = pageToolsHTML();
   if(detailAccountId) html += accountDetailHTML();
@@ -433,6 +435,7 @@ function render(){
 function go(v){ view=v; detailAccountId=null; detailBillId=null; render(); }
 function changelogHTML(){
   return '<details class="changelog"><summary>更動內容（點按收合／展開）</summary><ul>'
+    + '<li>2026-12-25：整體換上明亮清楚的配色，維持可愛簡潔——淺天藍灰背景＋純白卡片＋清楚邊框，主色明亮青綠，收入綠、支出珊瑚紅，數字深色高對比；底部頁籤與總覽代墊／健檢／搜尋入口圖示改為每項一色的飽和色塊配白色線條，選中頁籤圖示放大、標籤變同色膠囊底；移除粉霧漸層與低對比粉彩，功能與資料不變，手機版頁籤列仍可左右滑動。</li>'
     + '<li>2026-12-24：收支頁新增分類統計，收入／支出按鈕切換檢視（預設支出；收入分類顯示金額、筆數與佔收入總額比例，月份／期間與篩選共用，切換不重置）；整體風格改為可愛粉彩風——底部頁籤與總覽代墊／健檢／搜尋入口加上粉彩圓形圖示，卡片圓角加大、柔和陰影與配色，按鈕與輸入框更圓潤，數字維持清楚易讀，手機版頁籤列仍可左右滑動。</li>'
     + '<li>2026-12-23：新增代墊款追蹤頁（未收回清單、對象／用途、天數、部分收回與一鍵銷帳）、餘額校正（差額自動記調整明細；記帳／編輯／刪除／還原自動連動餘額，匯入歷史明細不重算）、資料健檢頁（舊餘額、未歸戶、疑似重複、未分類、信用卡未填末4碼）、投資績效卡（XIRR 並揭露現金流依據、股利殖利率、再平衡買賣金額）、收支進階搜尋（全文、金額／日期區間、帳戶多選、常用篩選儲存）；每頁每個項目新增展開／收合按鈕（收合時仍顯示標題與重點金額），每頁附「全部展開／全部收合」，收合狀態會記住；設定頁匯出／匯入改為下拉式選單，匯出新增 XLSX（Excel，金額為數字）與 XML 格式（收支／帳戶／投資／帳單），匯入新增 CSV／XLSX／XML 收支明細（保留收入・支出・移轉、分類、帳戶與末4碼，自動略過完全重複列），JSON 完整備份維持不變；帳戶、帳單、收支明細、投資部位可長按（桌面右鍵）選擇編輯或刪除，短按維持原行為，刪除後移到回收桶，可立即還原，也可在總覽底部或設定頁的回收桶還原、永久刪除或清空，刪除帳戶後還原會重新連結其明細與帳單；設定頁新增 Google 雲端自動備份（選用）：貼上自己的 Google OAuth Client ID 並連接 Google 帳戶後，資料變更約 30 秒自動備份到自己 Google Drive 的應用程式專用資料夾，可立即備份與從雲端還原（還原前確認），JSON 匯出／匯入維持不變；更動內容移至頁面最下方，預設收合；版面重組：新增「帳戶」頁籤（總覽與帳單之間），帳戶及資產／負債、代管資產移到帳戶頁，總覽保留淨資產、本月收支、繳款提醒、代墊款未收回與回收桶；債務分析與信用卡分期統計移到帳單頁；資產配置目標移到投資頁績效與再平衡下方；底部頁籤列可左右滑動；資產／負債與代管資產（不計入）移回總覽（淨資產下方），帳戶清單仍在帳戶頁；代墊款追蹤、資料健檢與進階搜尋入口移到總覽最上方（淨資產之前，三欄顯示未收回金額／筆數、健檢待處理項數與搜尋範圍，點按跳到對應功能，原頁籤保留）；更動內容只在總覽最下方顯示（其他頁籤不顯示），預設收合。</li>'
     + '<li>2026-12-22：新增「代管資產（不計入）」——帳戶可勾選「不計入資產／淨資產」（例如家人暫放的定存）並填備註；這類帳戶在總覽另外分組列示，不計入總資產、淨資產、資產配置、月結快照與 CSV 資產總計（CSV 另列代管合計與是否計入欄位）。舊資料未勾選者維持計入。</li>'
@@ -553,8 +556,8 @@ function investSummaryHTML(){
     + '<div class="meta">成本 '+fmtMoney(cost)+'・未實現損益 <span class="'+(pnl>=0?"pos":"neg")+'">'+(pnl>=0?"+":"")+fmt(pnl)+'（'+pct.toFixed(1)+'%）</span></div></div>'
     + '<div class="amt">'+fmtMoney(total)+'</div></div>';
   if(total>0){
-    html += '<div class="bar"><div style="background:#f2a7bb;width:'+(stock/total*100)+'%"></div>'
-      + '<div style="background:#7fc8a9;width:'+(bond/total*100)+'%"></div></div>'
+    html += '<div class="bar"><div style="background:#ff6b57;width:'+(stock/total*100)+'%"></div>'
+      + '<div style="background:#0d9488;width:'+(bond/total*100)+'%"></div></div>'
       + '<div class="legend">股票 '+fmtMoney(stock)+'（'+(stock/total*100).toFixed(1)+'%）　・　債券（含債券 ETF、海外債）'
       + fmtMoney(bond)+'（'+(bond/total*100).toFixed(1)+'%）</div>';
   }
@@ -687,7 +690,7 @@ function categoryBreakdownHTML(txs){
     byCat[c].amount += num(t.amount); byCat[c].count++;
   });
   var keys = Object.keys(byCat).sort(function(a,b){ return byCat[b].amount-byCat[a].amount; });
-  var barColor = kind==="income" ? "#57b98a" : "#e08a9b";
+  var barColor = kind==="income" ? "#16a34a" : "#e5484d";
   var html = '<div class="seg cat-toggle" role="group" aria-label="分類統計切換">'
     + '<button type="button" class="'+(kind==="expense"?"active":"")+'" onclick="setTxCatKind(\'expense\')">支出</button>'
     + '<button type="button" class="'+(kind==="income"?"active":"")+'" onclick="setTxCatKind(\'income\')">收入</button></div>';
@@ -828,7 +831,7 @@ function debtAnalysisHTML(){
       var pct=lim>0?Math.min(100,bal/lim*100):0;
       return '<div class="row"><div class="main"><div class="title">'+esc(a.name)+(a.last4?' <span class="sub">末4碼 '+esc(a.last4)+'</span>':'')+'</div>'
         + '<div class="meta">待繳 '+fmtMoney(bal)+(lim>0?'・額度 '+fmtMoney(lim)+'・可用 '+fmtMoney(lim-bal)+'・使用率 '+(bal/lim*100).toFixed(1)+'%':'・未填信用額度')+'</div>'
-        + (lim>0?'<div class="bar"><div style="background:#e08a9b;width:'+pct+'%"></div></div>':'')
+        + (lim>0?'<div class="bar"><div style="background:#e5484d;width:'+pct+'%"></div></div>':'')
         + '</div><div class="amt exp">-'+fmt(bal)+'</div></div>';
     }).join("");
   }
@@ -960,15 +963,15 @@ function chartSVG(key){
     var slot=plotW/Math.max(1,(win.i1-win.i0));
     var bw=Math.max(3,Math.min(34,slot*0.32));
     var svg='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="近六個月收支圖">'
-      +'<line x1="'+padL+'" y1="'+base+'" x2="'+(W-padR)+'" y2="'+base+'" stroke="#dde6e1"/>'
-      +'<text x="'+(padL-4)+'" y="'+(top+4)+'" text-anchor="end" font-size="11" fill="#6b7d76">'+fmt(max)+'</text>';
+      +'<line x1="'+padL+'" y1="'+base+'" x2="'+(W-padR)+'" y2="'+base+'" stroke="#cfdde6"/>'
+      +'<text x="'+(padL-4)+'" y="'+(top+4)+'" text-anchor="end" font-size="11" fill="#54656f">'+fmt(max)+'</text>';
     data.forEach(function(x,i){
       if(i<Math.floor(win.i0)||i>Math.ceil(win.i1)) return;
       var cx=padL+(i-win.i0)/Math.max(0.0001,(win.i1-win.i0))*plotW;
       var ih=x.inc/max*(base-top), eh=x.exp/max*(base-top);
-      svg+='<rect x="'+(cx-bw-2)+'" y="'+(base-ih)+'" width="'+bw+'" height="'+ih+'" rx="4" fill="#7fc8a9"/>';
-      svg+='<rect x="'+(cx+2)+'" y="'+(base-eh)+'" width="'+bw+'" height="'+eh+'" rx="4" fill="#f2a7bb"/>';
-      svg+='<text x="'+cx+'" y="'+(H-10)+'" text-anchor="middle" font-size="13" fill="#6b7d76">'+x.m.slice(5)+'月</text>';
+      svg+='<rect x="'+(cx-bw-2)+'" y="'+(base-ih)+'" width="'+bw+'" height="'+ih+'" rx="4" fill="#0d9488"/>';
+      svg+='<rect x="'+(cx+2)+'" y="'+(base-eh)+'" width="'+bw+'" height="'+eh+'" rx="4" fill="#ff6b57"/>';
+      svg+='<text x="'+cx+'" y="'+(H-10)+'" text-anchor="middle" font-size="13" fill="#54656f">'+x.m.slice(5)+'月</text>';
     });
     return svg+'</svg><div class="legend">綠＝收入　粉＝支出</div>';
   }
@@ -977,10 +980,10 @@ function chartSVG(key){
   if(nn===1){
     var cx1=padL+plotW/2, cy1=(top+base)/2;
     return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="淨資產走勢圖">'
-      +'<line x1="'+padL+'" y1="'+base+'" x2="'+(W-padR)+'" y2="'+base+'" stroke="#dde6e1"/>'
-      +'<circle cx="'+cx1+'" cy="'+cy1+'" r="4" fill="#0f7a5c"/>'
-      +'<text x="'+cx1+'" y="'+(cy1-12)+'" text-anchor="middle" font-size="13" fill="#0f7a5c">'+fmt(nets[0].net)+'</text>'
-      +'<text x="'+cx1+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="#6b7d76">'+nets[0].month+'</text>'
+      +'<line x1="'+padL+'" y1="'+base+'" x2="'+(W-padR)+'" y2="'+base+'" stroke="#cfdde6"/>'
+      +'<circle cx="'+cx1+'" cy="'+cy1+'" r="4" fill="#0d9488"/>'
+      +'<text x="'+cx1+'" y="'+(cy1-12)+'" text-anchor="middle" font-size="13" fill="#0d9488">'+fmt(nets[0].net)+'</text>'
+      +'<text x="'+cx1+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="#54656f">'+nets[0].month+'</text>'
       +'</svg><div class="legend">目前只有 1 個有快照的月份，之後每月結算會自然累積成走勢。</div>';
   }
   var w2=chartWindow(key,nn);
@@ -993,15 +996,15 @@ function chartSVG(key){
   var pts=nets.map(function(c,i){return X(i)+","+Y(c.net);}).join(" ");
   var labelStep=Math.max(1,Math.ceil((w2.i1-w2.i0)/6));
   var svg2='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="淨資產走勢圖">'
-    +'<line x1="'+padL+'" y1="'+base+'" x2="'+(W-padR)+'" y2="'+base+'" stroke="#dde6e1"/>'
-    +'<text x="'+(padL-4)+'" y="'+(top+4)+'" text-anchor="end" font-size="11" fill="#6b7d76">'+fmt(nmax)+'</text>'
-    +'<text x="'+(padL-4)+'" y="'+base+'" text-anchor="end" font-size="11" fill="#6b7d76">'+fmt(nmin)+'</text>'
-    +'<polyline points="'+pts+'" fill="none" stroke="#0f7a5c" stroke-width="3" stroke-linejoin="round"/>';
+    +'<line x1="'+padL+'" y1="'+base+'" x2="'+(W-padR)+'" y2="'+base+'" stroke="#cfdde6"/>'
+    +'<text x="'+(padL-4)+'" y="'+(top+4)+'" text-anchor="end" font-size="11" fill="#54656f">'+fmt(nmax)+'</text>'
+    +'<text x="'+(padL-4)+'" y="'+base+'" text-anchor="end" font-size="11" fill="#54656f">'+fmt(nmin)+'</text>'
+    +'<polyline points="'+pts+'" fill="none" stroke="#0d9488" stroke-width="3" stroke-linejoin="round"/>';
   nets.forEach(function(c,i){
     if(i<Math.floor(w2.i0)||i>Math.ceil(w2.i1)) return;
-    svg2+='<circle cx="'+X(i)+'" cy="'+Y(c.net)+'" r="3.5" fill="#0f7a5c"/>';
+    svg2+='<circle cx="'+X(i)+'" cy="'+Y(c.net)+'" r="3.5" fill="#0d9488"/>';
     if(i%labelStep===0||i===nn-1)
-      svg2+='<text x="'+X(i)+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="#6b7d76">'+c.month+'</text>';
+      svg2+='<text x="'+X(i)+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="#54656f">'+c.month+'</text>';
   });
   return svg2+'</svg>';
 }
